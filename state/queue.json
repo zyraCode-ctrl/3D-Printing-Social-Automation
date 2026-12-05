@@ -1,0 +1,8 @@
+{
+  "ready": 1,
+  "queue_size": 8,
+  "min_buffer": 6,
+  "last_refill_at": "2026-12-05T23:00:38+00:00",
+  "last_refill_ok": false,
+  "updated_at": "2026-12-05T23:00:38+00:00"
+}
