@@ -116,6 +116,8 @@ def decide(schedule: dict, slots: dict, queue: dict, now: datetime, event: str, 
         return {"run": True, "mode": "validate", "slot": "", "reason": "manual validation"}
     if event == "workflow_dispatch" and mode == "prepare-only":
         return {"run": True, "mode": "prepare", "slot": "", "reason": "manual refill"}
+    if event == "workflow_dispatch" and mode == "youtube-backfill":
+        return {"run": True, "mode": "youtube-backfill", "slot": "", "reason": "publish pending YouTube Shorts"}
     if slot:
         return {"run": True, "mode": "publish", "slot": slot, "reason": f"slot {slot} is due"}
     if event == "workflow_dispatch":

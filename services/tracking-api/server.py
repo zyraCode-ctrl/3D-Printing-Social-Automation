@@ -1143,6 +1143,43 @@ def status_payload() -> dict[str, Any]:
     }
 
 
+def youtube_pending_next() -> dict[str, Any]:
+    """Next video already live on Instagram and Facebook whose YouTube Short is still missing."""
+    attempted = {int(item) for item in (get_state("youtube_backfill_attempted") or [])}
+    with connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT * FROM products
+            WHERE media_type = 'video'
+              AND instagram_status = 'published'
+              AND facebook_status = 'published'
+              AND COALESCE(youtube_status, 'pending') NOT IN ('published', 'skipped')
+              AND (youtube_post_id IS NULL OR youtube_post_id = '')
+            ORDER BY product_id
+            """
+        ).fetchall()
+    for row in rows:
+        record = row_to_dict(row)
+        assert record is not None
+        if int(record["product_id"]) in attempted:
+            continue
+        return {"found": True, "product_id": record["product_id"], "filename": record.get("filename"), "youtube_status": record.get("youtube_status")}
+    return {"found": False, "reason": "No pending YouTube Shorts remain for this backfill."}
+
+
+def youtube_backfill_start() -> dict[str, Any]:
+    set_state("youtube_backfill_attempted", [])
+    return {"ok": True, "attempted": []}
+
+
+def youtube_backfill_attempted(product_id: int) -> dict[str, Any]:
+    attempted = [int(item) for item in (get_state("youtube_backfill_attempted") or [])]
+    if product_id not in attempted:
+        attempted.append(product_id)
+    set_state("youtube_backfill_attempted", attempted)
+    return {"ok": True, "product_id": product_id, "attempted": attempted}
+
+
 def retry_failed() -> dict[str, Any]:
     with connect() as conn:
         rows = conn.execute(
@@ -2200,6 +2237,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/samples":
                 self._send(200, {"files": list_sample_files()})
                 return
+            if path == "/youtube/pending":
+                self._send(200, youtube_pending_next())
+                return
             if path == "/products":
                 with connect() as conn:
                     products = [row_to_dict(row) for row in conn.execute("SELECT * FROM products ORDER BY product_id")]
@@ -2303,6 +2343,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/products/select-next":
                 self._send(200, select_next(body.get("files", [])))
+                return
+            if path == "/youtube/backfill-start":
+                self._send(200, youtube_backfill_start())
+                return
+            if path == "/youtube/backfill-attempted":
+                self._send(200, youtube_backfill_attempted(int(body.get("product_id"))))
                 return
             if path == "/products/retry-failed":
                 self._send(200, retry_failed())

@@ -28,7 +28,7 @@ on:
       mode:
         description: "auto = publish a due slot, else refill the buffer; tick = same as a cron tick (used by the waiter)"
         type: choice
-        options: [auto, prepare-only, validate-only, tick]
+        options: [auto, prepare-only, validate-only, tick, youtube-backfill]
         default: auto
 
 permissions:
@@ -226,8 +226,13 @@ jobs:
       # restored DB, so a slot already handled by an earlier run is a no-op).
       - name: Publish the due slot
         id: publish
-        if: env.MODE != 'validate' && env.LIVE == 'true' && steps.validate.outcome == 'success'
+        if: env.MODE != 'validate' && env.MODE != 'youtube-backfill' && env.LIVE == 'true' && steps.validate.outcome == 'success'
         run: python3 scripts/production_ops.py publish --report reports/publish.json
+
+      - name: Publish pending YouTube Shorts
+        id: youtube_backfill
+        if: env.MODE == 'youtube-backfill' && env.LIVE == 'true' && steps.validate.outcome == 'success'
+        run: python3 scripts/production_ops.py youtube-backfill --report reports/youtube-backfill.json
 
       - name: Checkpoint state right after publishing
         if: ${{ !cancelled() && steps.publish.outcome != 'skipped' }}
@@ -236,22 +241,28 @@ jobs:
           python3 scripts/production_ops.py export --out . --reports reports/validate.json reports/publish.json
           bash scripts/production_state.sh save "published $SLOT"
 
+      - name: Checkpoint state after YouTube backfill
+        if: ${{ !cancelled() && steps.youtube_backfill.outcome != 'skipped' }}
+        run: |
+          python3 scripts/production_ops.py export --out . --reports reports/validate.json reports/youtube-backfill.json
+          bash scripts/production_state.sh save "youtube backfill"
+
       # Live mode only: DRY_RUN product selection skips previewed products, which would queue
       # products out of Product ID order for production.
       - name: Refill the content buffer
-        if: ${{ !cancelled() && env.MODE != 'validate' && env.LIVE == 'true' && steps.stack.outcome == 'success' }}
+        if: ${{ !cancelled() && env.MODE != 'validate' && env.MODE != 'youtube-backfill' && env.LIVE == 'true' && steps.stack.outcome == 'success' }}
         run: python3 scripts/production_ops.py refill --report reports/refill.json
 
       - name: Export dashboard data + schedule bookkeeping
         id: export
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: |
-          python3 scripts/production_ops.py export --out . --reports reports/validate.json reports/publish.json reports/refill.json
+          python3 scripts/production_ops.py export --out . --reports reports/validate.json reports/publish.json reports/refill.json reports/youtube-backfill.json
           cp services/tracking-api/dashboard.html site/index.html
           touch site/.nojekyll
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json, pathlib
-          for name in ("publish", "refill"):
+          for name in ("publish", "refill", "youtube-backfill"):
               p = pathlib.Path(f"reports/{name}.json")
               if p.exists():
                   print(f"\n**{name}**\n```json\n{p.read_text()[:3000]}\n```")

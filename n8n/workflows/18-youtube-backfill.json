@@ -1,0 +1,473 @@
+{
+  "id": "3dprYtBackfill018",
+  "name": "18 YouTube Pending Backfill",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "b9dc3a61-a48d-53bc-af8f-698d3ab37d29",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -360,
+        -220
+      ],
+      "parameters": {
+        "content": "## YouTube pending backfill\n\nPublishes **one** missing YouTube Short for a video that is already published on Instagram and Facebook.\nInstagram and Facebook are not posted again. Duplicate protection still blocks a YouTube video that already has a post id.\n",
+        "width": 340,
+        "height": 220,
+        "color": 4
+      }
+    },
+    {
+      "id": "4b6340e4-9f16-54e8-a1da-4c00bb329701",
+      "name": "Run Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "d2e559d5-f68f-5ab2-9f6d-68714212a4ba",
+      "name": "Next Pending YouTube",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://tracking-api:8081/youtube/pending",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "a3bd5955-211d-5e4d-b4d1-7eeb675f771e",
+      "name": "Has Pending?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "862f8e5c-4fa9-50d3-9029-335b80ada808",
+              "leftValue": "={{ $json.found }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8edc6901-d359-563d-a0b5-aee6deea69c4",
+      "name": "Nothing Pending",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        180
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { done: true, stop: true, product_id: null, status: 'idle', reason: $json.reason || 'No pending YouTube Shorts remain for this backfill.' } }];\n"
+      }
+    },
+    {
+      "id": "81d9a1c0-004d-5ebb-a596-6fe693332f02",
+      "name": "Ensure Media",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        740,
+        -80
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://tracking-api:8081/products/' + $json.product_id + '/ensure-media' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({}) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "id": "2fe0416e-7b85-58da-8c8b-e7b3c1f22572",
+      "name": "Build YouTube Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        -80
+      ],
+      "parameters": {
+        "jsCode": "const pending = $('Next Pending YouTube').first().json;\nconst media = $json;\nreturn [{ json: {\n  product_id: pending.product_id,\n  filename: pending.filename || null,\n  media_type: 'video',\n  media_ok: Boolean(media.ok),\n  media_error: media.error || null,\n  local_path: media.path || null,\n} }];\n"
+      }
+    },
+    {
+      "id": "f5e06ac1-19b8-504a-9af9-4b143e5a44e0",
+      "name": "Media Ready?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1220,
+        -80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "038b8dc9-f025-5332-aff1-a3cf3aefe327",
+              "leftValue": "={{ $json.media_ok && $json.local_path }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "172528b2-f9e8-5d1c-a013-3e6fa94a4a87",
+      "name": "Publish YouTube",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1460,
+        -160
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "3dprYouTube0007",
+          "mode": "id",
+          "cachedResultName": "07 YouTube Shorts Publisher"
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2dd40d79-6e1e-53dd-8e13-e64c0f7961d4",
+      "name": "Reload Product",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1700,
+        -160
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'http://tracking-api:8081/products/' + $('Build YouTube Job').first().json.product_id }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "28f616f7-6804-54d1-8f51-6c07b201b392",
+      "name": "Finalize Product",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1940,
+        -160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://tracking-api:8081/products/' + $('Build YouTube Job').first().json.product_id + '/finalize' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "081e7012-37e9-50f6-924c-02ce23744dd2",
+      "name": "Mark Attempted",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2180,
+        -160
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://tracking-api:8081/youtube/backfill-attempted",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ product_id: $('Build YouTube Job').first().json.product_id }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "945c94fa-8f21-55f6-ac65-5feb017cb932",
+      "name": "Backfill Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        -160
+      ],
+      "parameters": {
+        "jsCode": "const product = $('Reload Product').first().json;\nconst error = String(product.error_message || '');\nconst lower = error.toLowerCase();\nconst stop = lower.includes('quota') || lower.includes('needs to be reconnected') || lower.includes('invalid_grant') || lower.includes('unauthorized');\nreturn [{ json: {\n  done: false,\n  stop,\n  product_id: product.product_id,\n  status: product.youtube_status,\n  post_id: product.youtube_post_id || null,\n  error_message: product.youtube_status === 'published' ? null : error.slice(0, 300),\n} }];\n"
+      }
+    },
+    {
+      "id": "174d59fb-c2f1-5c35-a2f9-e1d297fc9b02",
+      "name": "Record Missing Media",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1460,
+        40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://tracking-api:8081/products/' + $json.product_id + '/platform-result' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platform: 'youtube', status: 'failed', post_id: null, error_message: $json.media_error || 'Media file is missing for this YouTube Short.' }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "2c0d24cc-32c7-5efa-850f-7812d024c3d3",
+      "name": "Mark Missing Attempted",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1700,
+        40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://tracking-api:8081/youtube/backfill-attempted",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ product_id: $('Build YouTube Job').first().json.product_id }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "4ea5e4cc-772f-5cac-9d33-4b6ce6e57552",
+      "name": "Missing Media Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        40
+      ],
+      "parameters": {
+        "jsCode": "const job = $('Build YouTube Job').first().json;\nreturn [{ json: { done: false, stop: false, product_id: job.product_id, status: 'failed', post_id: null, error_message: job.media_error || 'Media file is missing for this YouTube Short.' } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Run Manually": {
+      "main": [
+        [
+          {
+            "node": "Next Pending YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Next Pending YouTube": {
+      "main": [
+        [
+          {
+            "node": "Has Pending?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Pending?": {
+      "main": [
+        [
+          {
+            "node": "Ensure Media",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ensure Media": {
+      "main": [
+        [
+          {
+            "node": "Build YouTube Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build YouTube Job": {
+      "main": [
+        [
+          {
+            "node": "Media Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Media Ready?": {
+      "main": [
+        [
+          {
+            "node": "Publish YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Missing Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish YouTube": {
+      "main": [
+        [
+          {
+            "node": "Reload Product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reload Product": {
+      "main": [
+        [
+          {
+            "node": "Finalize Product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize Product": {
+      "main": [
+        [
+          {
+            "node": "Mark Attempted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Attempted": {
+      "main": [
+        [
+          {
+            "node": "Backfill Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Missing Media": {
+      "main": [
+        [
+          {
+            "node": "Mark Missing Attempted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Missing Attempted": {
+      "main": [
+        [
+          {
+            "node": "Missing Media Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "3dprErrorLog008"
+  },
+  "pinData": {},
+  "versionId": "27eab1c7-95be-52b5-9d87-19b26f6efa0e",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

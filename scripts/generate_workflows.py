@@ -25,6 +25,7 @@ WF = {
     "live_fb": "3dprLiveFbReel015",
     "queue_prep": "3dprQueuePrep016",
     "path_check": "3dprPathCheck017",
+    "youtube_backfill": "3dprYtBackfill018",
 }
 
 TRACKING = "http://tracking-api:8081"
@@ -1657,6 +1658,140 @@ return [{ json: {
     return workflow("07 YouTube Shorts Publisher", WF["youtube"], nodes, pairs)
 
 
+def youtube_backfill_workflow() -> dict:
+    """Publish one pending YouTube Short for a video already live on Instagram and Facebook."""
+    note = """## YouTube pending backfill
+
+Publishes **one** missing YouTube Short for a video that is already published on Instagram and Facebook.
+Instagram and Facebook are not posted again. Duplicate protection still blocks a YouTube video that already has a post id.
+"""
+    nodes = [
+        sticky("ytbackfill", "Note", note, [-360, -220], 340, 220, 4),
+        node("ytbackfill", "Run Manually", "n8n-nodes-base.manualTrigger", 1, {}, [0, 0]),
+        http_get("ytbackfill", "Next Pending YouTube", f"{TRACKING}/youtube/pending", [240, 0]),
+        iff("ytbackfill", "Has Pending?", "={{ $json.found }}", TRUE, True, [480, 0]),
+        code(
+            "ytbackfill",
+            "Nothing Pending",
+            "return [{ json: { done: true, stop: true, product_id: null, status: 'idle', reason: $json.reason || 'No pending YouTube Shorts remain for this backfill.' } }];",
+            [740, 180],
+        ),
+        node(
+            "ytbackfill",
+            "Ensure Media",
+            "n8n-nodes-base.httpRequest",
+            4.5,
+            {
+                "method": "POST",
+                "url": "={{ '" + TRACKING + "/products/' + $json.product_id + '/ensure-media' }}",
+                "sendBody": True,
+                "specifyBody": "json",
+                "jsonBody": "={{ JSON.stringify({}) }}",
+                "options": {"timeout": 300000},
+            },
+            [740, -80],
+        ),
+        code(
+            "ytbackfill",
+            "Build YouTube Job",
+            """
+const pending = $('Next Pending YouTube').first().json;
+const media = $json;
+return [{ json: {
+  product_id: pending.product_id,
+  filename: pending.filename || null,
+  media_type: 'video',
+  media_ok: Boolean(media.ok),
+  media_error: media.error || null,
+  local_path: media.path || null,
+} }];
+""",
+            [980, -80],
+        ),
+        iff("ytbackfill", "Media Ready?", "={{ $json.media_ok && $json.local_path }}", TRUE, True, [1220, -80]),
+        execute_sub("ytbackfill", "Publish YouTube", WF["youtube"], "07 YouTube Shorts Publisher", [1460, -160], continue_on_error=True),
+        http_get(
+            "ytbackfill",
+            "Reload Product",
+            "={{ '" + TRACKING + "/products/' + $('Build YouTube Job').first().json.product_id }}",
+            [1700, -160],
+        ),
+        http_post_json(
+            "ytbackfill",
+            "Finalize Product",
+            "={{ '" + TRACKING + "/products/' + $('Build YouTube Job').first().json.product_id + '/finalize' }}",
+            "={{ JSON.stringify({}) }}",
+            [1940, -160],
+        ),
+        http_post_json(
+            "ytbackfill",
+            "Mark Attempted",
+            f"{TRACKING}/youtube/backfill-attempted",
+            "={{ JSON.stringify({ product_id: $('Build YouTube Job').first().json.product_id }) }}",
+            [2180, -160],
+        ),
+        code(
+            "ytbackfill",
+            "Backfill Result",
+            """
+const product = $('Reload Product').first().json;
+const error = String(product.error_message || '');
+const lower = error.toLowerCase();
+const stop = lower.includes('quota') || lower.includes('needs to be reconnected') || lower.includes('invalid_grant') || lower.includes('unauthorized');
+return [{ json: {
+  done: false,
+  stop,
+  product_id: product.product_id,
+  status: product.youtube_status,
+  post_id: product.youtube_post_id || null,
+  error_message: product.youtube_status === 'published' ? null : error.slice(0, 300),
+} }];
+""",
+            [2420, -160],
+        ),
+        http_post_json(
+            "ytbackfill",
+            "Record Missing Media",
+            "={{ '" + TRACKING + "/products/' + $json.product_id + '/platform-result' }}",
+            "={{ JSON.stringify({ platform: 'youtube', status: 'failed', post_id: null, error_message: $json.media_error || 'Media file is missing for this YouTube Short.' }) }}",
+            [1460, 40],
+        ),
+        http_post_json(
+            "ytbackfill",
+            "Mark Missing Attempted",
+            f"{TRACKING}/youtube/backfill-attempted",
+            "={{ JSON.stringify({ product_id: $('Build YouTube Job').first().json.product_id }) }}",
+            [1700, 40],
+        ),
+        code(
+            "ytbackfill",
+            "Missing Media Result",
+            """
+const job = $('Build YouTube Job').first().json;
+return [{ json: { done: false, stop: false, product_id: job.product_id, status: 'failed', post_id: null, error_message: job.media_error || 'Media file is missing for this YouTube Short.' } }];
+""",
+            [1940, 40],
+        ),
+    ]
+    pairs = [
+        ("Run Manually", "Next Pending YouTube"),
+        ("Next Pending YouTube", "Has Pending?"),
+        ("Has Pending?", "Ensure Media", 0),
+        ("Has Pending?", "Nothing Pending", 1),
+        ("Ensure Media", "Build YouTube Job"),
+        ("Build YouTube Job", "Media Ready?"),
+        ("Media Ready?", "Publish YouTube", 0),
+        ("Media Ready?", "Record Missing Media", 1),
+        ("Publish YouTube", "Reload Product"),
+        ("Reload Product", "Finalize Product"),
+        ("Finalize Product", "Mark Attempted"),
+        ("Mark Attempted", "Backfill Result"),
+        ("Record Missing Media", "Mark Missing Attempted"),
+        ("Mark Missing Attempted", "Missing Media Result"),
+    ]
+    return workflow("18 YouTube Pending Backfill", WF["youtube_backfill"], nodes, pairs)
+
+
 def publish_path_check_workflow() -> dict:
     """Runs the real 04/05 publishers for the queue head with validate_only: Page guard, container or
     Reel session, video upload and processing — but never media_publish / finish, and records nothing."""
@@ -3262,6 +3397,7 @@ def main() -> None:
         ("15-live-facebook-reel.json", live_reel_test_workflow(16, ("facebook",), "15 Live Facebook Reel Test", WF["live_fb"])),
         ("16-queue-preparer.json", queue_preparer_workflow()),
         ("17-publish-path-check.json", publish_path_check_workflow()),
+        ("18-youtube-backfill.json", youtube_backfill_workflow()),
         ("01-daily-publisher.json", daily_workflow()),
         ("02-admin-control.json", admin_workflow()),
     ]

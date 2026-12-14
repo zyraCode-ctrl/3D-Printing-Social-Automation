@@ -32,6 +32,7 @@ TRACKING = os.environ.get("TRACKING_API_URL", "http://127.0.0.1:8081")
 EXPECTED_PAGE_ID = os.environ.get("EXPECTED_PAGE_ID", "1294584743741605")
 DAILY = "3dprDailyPub0001"
 PREPARER = "3dprQueuePrep016"
+YOUTUBE_BACKFILL = "3dprYtBackfill018"
 PATH_CHECK = "3dprPathCheck017"
 META_REQUIRED_SCOPES = ("pages_show_list", "pages_read_engagement", "pages_manage_posts", "instagram_basic", "instagram_content_publish")
 META_TOKEN_MIN_DAYS = float(os.environ.get("META_TOKEN_MIN_DAYS", "7"))
@@ -316,6 +317,50 @@ def publish() -> dict:
     return result
 
 
+def youtube_backfill(max_runs: int = 80) -> dict:
+    """Publish missing YouTube Shorts only. Instagram and Facebook posts are left unchanged."""
+    tracking("POST", "/youtube/backfill-start", {})
+    stack = Stack()
+    results = []
+    stopped = None
+    for _ in range(max_runs):
+        status, run = stack.run(YOUTUBE_BACKFILL, timeout=600)
+        item = {}
+        for name in ("Backfill Result", "Missing Media Result", "Nothing Pending"):
+            found = node_json(run, name)
+            if found:
+                item = found
+                break
+        if not item:
+            item = {"done": False, "stop": True, "status": status, "error_message": "YouTube backfill returned no result"}
+        results.append({
+            "execution_status": status,
+            "product_id": item.get("product_id"),
+            "status": item.get("status"),
+            "post_id": item.get("post_id"),
+            "error_message": item.get("error_message") or item.get("reason"),
+            "done": bool(item.get("done")),
+            "stop": bool(item.get("stop")),
+        })
+        print("youtube-backfill:", results[-1])
+        if item.get("done"):
+            break
+        if item.get("stop") or status not in {"success", "error"}:
+            stopped = item.get("error_message") or item.get("reason") or status
+            break
+    published = [row for row in results if row.get("status") == "published" and row.get("post_id")]
+    failed = [row for row in results if row.get("product_id") and row.get("status") != "published"]
+    summary = {
+        "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "published": len(published),
+        "failed": len(failed),
+        "stopped": stopped,
+        "results": results,
+    }
+    print(json.dumps({k: summary[k] for k in ("published", "failed", "stopped")}, indent=2))
+    return summary
+
+
 def refill(max_runs: int) -> dict:
     stack = Stack()
     runs = []
@@ -371,6 +416,9 @@ def main() -> int:
     v.add_argument("--deep", action="store_true", help="also run 17 Publish Path Check (uploads, never publishes)")
     v.add_argument("--report")
     sub.add_parser("publish").add_argument("--report")
+    b = sub.add_parser("youtube-backfill")
+    b.add_argument("--max", type=int, default=80)
+    b.add_argument("--report")
     r = sub.add_parser("refill")
     r.add_argument("--max", type=int, default=10)
     r.add_argument("--report")
@@ -391,6 +439,8 @@ def main() -> int:
         result = validate(args.strict, None if args.expect_live is None else args.expect_live == "true", args.preflight, args.deep)
     elif args.cmd == "publish":
         result = publish()
+    elif args.cmd == "youtube-backfill":
+        result = youtube_backfill(args.max)
     else:
         result = refill(args.max)
     if args.report:
