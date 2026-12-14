@@ -296,10 +296,26 @@ def validate(strict: bool, expect_live: bool | None, preflight: bool = False, de
     return report
 
 
+def youtube_backfill_enabled() -> bool:
+    path = ROOT / "config" / "youtube_backfill.json"
+    if not path.exists():
+        return False
+    try:
+        return bool(json.loads(path.read_text(encoding="utf-8")).get("enabled"))
+    except (OSError, json.JSONDecodeError, AttributeError):
+        return False
+
+
 def publish() -> dict:
     sched = tracking("GET", "/schedule")
     slot = sched.get("due_slot")
     if not slot:
+        if youtube_backfill_enabled():
+            print("No slot due; publishing pending YouTube Shorts only.")
+            result = youtube_backfill()
+            result["published"] = result.get("published", 0) > 0
+            result["reason"] = "youtube_backfill"
+            return result
         print("No slot due; nothing to publish.")
         return {"published": False, "reason": "no_slot_due"}
     stack = Stack()
