@@ -8,7 +8,7 @@ The same page runs in two places:
 ## What it shows
 
 - **Status**: a prominent **DRY RUN / LIVE** bar (the Facebook Page ID posts go to), validation result, buffer and system health. Live mode can only be changed with the `PRODUCTION_LIVE` repository variable, never from the page.
-- **Connect YouTube**: opens the local n8n YouTube credential page (`http://localhost:5678/home/credentials/...`) so the Zyra Studio Google account can be signed in again. Docker and n8n must be running on this PC. After reconnecting, the credential still has to be synced into production state.
+- **Connect YouTube**: opens `http://localhost:8081/dashboard/youtube-connect`, which finds the current **YouTube account** credential in local n8n and opens that page. Docker, n8n, and the local dashboard must be running on this PC. After reconnecting, the credential still has to be synced into production state.
 - **Totals**: products, published, queue fill (x/8, minimum 6), platform successes / failures / skips.
 - **Today's posts**: both slots with state (scheduled, publishing, published, partial, failed, missed), platform statuses, post IDs, attempts, timestamps and errors.
 - **Next scheduled posts**: the next 6+ slots and the product whose content is ready for each.

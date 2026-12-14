@@ -1595,6 +1595,20 @@ class N8nSession:
 N8N = N8nSession()
 
 
+def youtube_connect_url() -> str:
+    """Current local n8n page for the YouTube account credential."""
+    try:
+        items = N8N.get("/rest/credentials")
+    except Exception:
+        return "http://localhost:5678/home/credentials"
+    if not isinstance(items, list):
+        return "http://localhost:5678/home/credentials"
+    for item in items:
+        if isinstance(item, dict) and item.get("name") == "YouTube account" and item.get("id"):
+            return f"http://localhost:5678/home/credentials/{item['id']}"
+    return "http://localhost:5678/home/credentials"
+
+
 def parse_flatted(raw: Any) -> Any:
     arr = json.loads(raw) if isinstance(raw, str) else raw
     if not isinstance(arr, list) or not arr:
@@ -2144,6 +2158,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path in {"/admin", "/dashboard"}:
                 self._send(200, DASHBOARD_HTML.encode("utf-8"), "text/html; charset=utf-8")
+                return
+            if path == "/dashboard/youtube-connect":
+                target = youtube_connect_url()
+                self.send_response(302)
+                self.send_header("Location", target)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
                 return
             if path == "/dashboard/data":
                 self._send(200, dashboard_payload())
