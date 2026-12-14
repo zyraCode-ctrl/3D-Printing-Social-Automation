@@ -16,6 +16,8 @@
     body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; }
     a { color: var(--blue); text-decoration: none; }
     a:hover { text-decoration: underline; }
+    a.yt-connect { display: inline-flex; align-items: center; gap: 6px; background: #c4302b; border: 1px solid #c4302b; color: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 650; font-size: 13px; text-decoration: none; }
+    a.yt-connect:hover { background: #e03c36; text-decoration: none; color: #fff; }
     h2 { font-size: 14px; margin: 0; font-weight: 600; letter-spacing: .01em; }
     .muted { color: var(--muted); }
     .small { font-size: 12px; }
@@ -143,6 +145,7 @@
       <span id="updated" class="muted small">loading…</span>
       <label class="toggle"><input type="checkbox" id="auto" checked /> auto-refresh</label>
       <button id="refresh">Refresh</button>
+      <a class="yt-connect" id="youtubeConnect" href="http://localhost:5678/home/credentials/EfRwVZYBTV03aGJG" target="_blank" rel="noopener">Connect YouTube</a>
       <a class="pill" id="n8nLink" href="http://localhost:5678" target="_blank" rel="noopener">n8n ↗</a>
     </div>
     <div id="modeBar" class="mode dry"><span class="big">…</span></div>
@@ -376,6 +379,8 @@
       const v = (d.production || {}).validate;
       if (STATIC && v && !v.ok) out.push(`<div class="banner err">Latest validation failed — publishing is blocked until it passes: ${esc(v.checks.filter((c) => !c.ok && c.blocking).map((c) => c.check).join('; '))}</div>`);
       if (!d.queue.buffer_ok) out.push(`<div class="banner warn">Content buffer is below the ${d.queue.min_buffer}-post minimum (${d.queue.ready} ready). It refills automatically every hour.</div>`);
+      const youtubeBroken = (d.products || []).some((p) => p.youtube_status === 'failed' && /reconnect/i.test(String(p.error_message || '')));
+      if (youtubeBroken) out.push(`<div class="banner warn">YouTube needs to be reconnected. <a class="yt-connect" href="http://localhost:5678/home/credentials/EfRwVZYBTV03aGJG" target="_blank" rel="noopener">Connect YouTube</a> Sign in with the Zyra Studio Google account, then tell me it is done so production can use the new login. Docker and n8n must be running on this PC.</div>`);
       if (!STATIC && !d.n8n.ok) out.push(`<div class="banner err">Cannot read n8n: ${esc(d.n8n.error)}. Check N8N_OWNER_EMAIL / N8N_OWNER_PASSWORD for the tracking-api service.</div>`);
       if (runsError) out.push(`<div class="banner err">Workflow runs unavailable: ${esc(runsError)}</div>`);
       if (!STATIC && d.system.scheduler_enabled && !d.system.scheduler) out.push(`<div class="banner err">The scheduler is not ticking${d.system.scheduler_error ? `: ${esc(d.system.scheduler_error)}` : ''}. Posts will not start until it recovers.</div>`);
@@ -745,7 +750,7 @@
       const yes = (v) => (v ? chip('success', 'set') : chip('failed', 'missing'));
       $('config').innerHTML = [
         ['Mode', c.dry_run ? 'DRY_RUN (preview only)' : 'LIVE publishing'],
-        ['YouTube', `Shorts only · ${esc(c.youtube_privacy_status)}`],
+        ['YouTube', `Shorts only · ${esc(c.youtube_privacy_status)} · <a class="yt-connect" href="http://localhost:5678/home/credentials/EfRwVZYBTV03aGJG" target="_blank" rel="noopener">Connect YouTube</a>`],
         ['Drive folder', yes(c.drive_folder_set)],
         ['Facebook Page ID', c.facebook_page_id ? `<span class="mono">${esc(c.facebook_page_id)}</span> (Page only)` : yes(c.facebook_page_id_set)],
         ['Instagram account', c.instagram_business_account_id ? `<span class="mono">${esc(c.instagram_business_account_id)}</span>` : yes(c.instagram_account_set)],
