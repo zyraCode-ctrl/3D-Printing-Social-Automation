@@ -661,6 +661,8 @@ def download_public_drive_file(file_id: str, filename: str, folder_id: str | Non
     filename = Path(str(filename or "").strip()).name
     if not re.fullmatch(r"[A-Za-z0-9_-]+", file_id):
         raise ValueError("Invalid Google Drive file id")
+    if BARE_PRODUCT_RE.match(filename):
+        filename = f"{filename}.mp4"
     if not filename or not FILENAME_RE.match(filename):
         raise ValueError("Invalid filename. Use ProductID.ext such as 1.jpg or 001.mp4.")
 
@@ -1499,20 +1501,51 @@ def claim_next() -> dict[str, Any]:
     }
 
 
+def current_drive_media(product_id: int, folder_id: str) -> tuple[str, str] | None:
+    """Find the current Drive file for a product when the saved file id is gone or replaced."""
+    listing = list_public_drive_folder(folder_id)
+    for item in listing.get("files") or []:
+        name = media_filename(str(item.get("name") or ""), item.get("mimeType") or item.get("mime_type"))
+        match = FILENAME_RE.match(name or "")
+        if match and int(match.group(1)) == int(product_id):
+            file_id = str(item.get("drive_file_id") or item.get("id") or "")
+            if file_id and name:
+                return file_id, name
+    return None
+
+
 def ensure_media(preview: dict[str, Any]) -> dict[str, Any]:
     local_path = str(preview.get("local_path") or "")
     target = MEDIA_DIR / Path(local_path).name if local_path else None
     if target and target.is_file():
         return {"ok": True, "path": str(target)}
+    folder_id = str(preview.get("google_drive_folder_id") or runtime_config().get("google_drive_folder_id") or "")
     if not preview.get("drive_file_id") or not preview.get("filename"):
         return {"ok": False, "error": "No local media file and no Google Drive file id to re-download it."}
     try:
-        result = download_public_drive_file(
-            str(preview["drive_file_id"]), str(preview["filename"]), str(preview.get("google_drive_folder_id") or runtime_config().get("google_drive_folder_id") or "")
-        )
+        result = download_public_drive_file(str(preview["drive_file_id"]), str(preview["filename"]), folder_id)
+        if result.get("ok"):
+            return {"ok": True, "path": result.get("local_path"), "error": None}
+        first_error = f"Drive re-download failed: {str(result)[:300]}"
     except Exception as exc:  # network failures must not crash the claim
-        return {"ok": False, "error": f"Drive re-download failed: {exc}"}
-    return {"ok": bool(result.get("ok")), "path": result.get("local_path"), "error": None if result.get("ok") else f"Drive re-download failed: {str(result)[:300]}"}
+        first_error = f"Drive re-download failed: {exc}"
+        result = None
+    product_id = preview.get("product_id")
+    if product_id is not None and folder_id:
+        try:
+            found = current_drive_media(int(product_id), folder_id)
+        except Exception as exc:
+            return {"ok": False, "error": f"{first_error}; Drive lookup failed: {exc}"}
+        if found and found[0] != str(preview.get("drive_file_id")):
+            try:
+                retry = download_public_drive_file(found[0], found[1], folder_id)
+                if retry.get("ok"):
+                    return {"ok": True, "path": retry.get("local_path"), "error": None}
+            except Exception as exc:
+                return {"ok": False, "error": f"Drive re-download failed: {exc}"}
+        if found is None:
+            return {"ok": False, "error": f"{first_error}; Drive file for product {product_id} is no longer in the folder."}
+    return {"ok": False, "error": first_error}
 
 
 def queue_snapshot() -> dict[str, Any]:

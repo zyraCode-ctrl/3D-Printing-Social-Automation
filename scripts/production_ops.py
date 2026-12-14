@@ -323,13 +323,23 @@ def publish_scheduled_youtube(slot: str) -> dict:
         return {"skipped": True, "reason": "already published the scheduled YouTube Short for this slot"}
     tracking("POST", "/youtube/backfill-start", {})
     stack = Stack()
-    run_status, run = stack.run(YOUTUBE_BACKFILL, timeout=600)
-    item = {}
-    for name in ("Backfill Result", "Missing Media Result", "Nothing Pending"):
-        found = node_json(run, name)
-        if found:
-            item = found
+    item: dict = {}
+    run_status = "not_started"
+    skipped_missing = []
+    for _ in range(12):
+        run_status, run = stack.run(YOUTUBE_BACKFILL, timeout=600)
+        item = {}
+        for name in ("Backfill Result", "Missing Media Result", "Nothing Pending"):
+            found = node_json(run, name)
+            if found:
+                item = found
+                break
+        error = str(item.get("error_message") or item.get("reason") or "")
+        missing = any(word in error.lower() for word in ("drive re-download failed", "media file is missing", "no longer in the folder", "no saved content"))
+        print("scheduled youtube attempt:", {"product_id": item.get("product_id"), "status": item.get("status"), "error_message": item.get("error_message") or item.get("reason")})
+        if item.get("status") == "published" or item.get("done") or not missing:
             break
+        skipped_missing.append(item.get("product_id"))
     error = str(item.get("error_message") or item.get("reason") or "")
     transient = any(word in error.lower() for word in ("quota", "needs to be reconnected", "invalid_grant"))
     if not transient:
@@ -341,6 +351,7 @@ def publish_scheduled_youtube(slot: str) -> dict:
         "post_id": item.get("post_id"),
         "error_message": item.get("error_message") or item.get("reason"),
         "done": bool(item.get("done")),
+        "skipped_missing_media": skipped_missing,
     }
     print("scheduled youtube:", result)
     return result
