@@ -20,6 +20,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -296,26 +297,59 @@ def validate(strict: bool, expect_live: bool | None, preflight: bool = False, de
     return report
 
 
-def youtube_backfill_enabled() -> bool:
+def youtube_backfill_config() -> dict:
     path = ROOT / "config" / "youtube_backfill.json"
     if not path.exists():
-        return False
+        return {}
     try:
-        return bool(json.loads(path.read_text(encoding="utf-8")).get("enabled"))
-    except (OSError, json.JSONDecodeError, AttributeError):
-        return False
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def youtube_backfill_enabled() -> bool:
+    return bool(youtube_backfill_config().get("enabled"))
+
+
+def youtube_schedule_enabled() -> bool:
+    return bool(youtube_backfill_config().get("schedule"))
+
+
+def publish_scheduled_youtube(slot: str) -> dict:
+    """Publish at most one pending YouTube Short for this scheduled slot."""
+    status = tracking("GET", "/youtube/catchup?slot=" + urllib.parse.quote(slot))
+    if status.get("done"):
+        return {"skipped": True, "reason": "already published the scheduled YouTube Short for this slot"}
+    tracking("POST", "/youtube/backfill-start", {})
+    stack = Stack()
+    run_status, run = stack.run(YOUTUBE_BACKFILL, timeout=600)
+    item = {}
+    for name in ("Backfill Result", "Missing Media Result", "Nothing Pending"):
+        found = node_json(run, name)
+        if found:
+            item = found
+            break
+    error = str(item.get("error_message") or item.get("reason") or "")
+    transient = any(word in error.lower() for word in ("quota", "needs to be reconnected", "invalid_grant"))
+    if not transient:
+        tracking("POST", "/youtube/catchup", {"slot": slot})
+    result = {
+        "execution_status": run_status,
+        "product_id": item.get("product_id"),
+        "status": item.get("status"),
+        "post_id": item.get("post_id"),
+        "error_message": item.get("error_message") or item.get("reason"),
+        "done": bool(item.get("done")),
+    }
+    print("scheduled youtube:", result)
+    return result
 
 
 def publish() -> dict:
     sched = tracking("GET", "/schedule")
     slot = sched.get("due_slot")
     if not slot:
-        if youtube_backfill_enabled():
-            print("No slot due; publishing pending YouTube Shorts only.")
-            result = youtube_backfill()
-            result["published"] = result.get("published", 0) > 0
-            result["reason"] = "youtube_backfill"
-            return result
         print("No slot due; nothing to publish.")
         return {"published": False, "reason": "no_slot_due"}
     stack = Stack()
@@ -329,6 +363,10 @@ def publish() -> dict:
         record = tracking("GET", f"/products/{product_id}")
         result["overall_status"] = record.get("overall_status")
         result["platforms"] = {p: {"status": record.get(f"{p}_status"), "post_id": record.get(f"{p}_post_id")} for p in ("instagram", "facebook", "pinterest", "youtube")}
+    if youtube_schedule_enabled():
+        result["youtube_catchup"] = publish_scheduled_youtube(slot)
+        if result["youtube_catchup"].get("status") == "published":
+            result["published"] = True
     print(json.dumps(result, indent=2))
     return result
 

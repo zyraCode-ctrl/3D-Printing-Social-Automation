@@ -1172,6 +1172,19 @@ def youtube_backfill_start() -> dict[str, Any]:
     return {"ok": True, "attempted": []}
 
 
+def youtube_catchup_status(slot: str) -> dict[str, Any]:
+    done = slot in set(get_state("youtube_catchup_slots") or [])
+    return {"slot": slot, "done": done}
+
+
+def youtube_catchup_mark(slot: str) -> dict[str, Any]:
+    slots = [str(item) for item in (get_state("youtube_catchup_slots") or [])]
+    if slot and slot not in slots:
+        slots.append(slot)
+    set_state("youtube_catchup_slots", slots[-80:])
+    return {"ok": True, "slot": slot, "done": True}
+
+
 def youtube_backfill_attempted(product_id: int) -> dict[str, Any]:
     attempted = [int(item) for item in (get_state("youtube_backfill_attempted") or [])]
     if product_id not in attempted:
@@ -1268,7 +1281,11 @@ def handled_slots(conn: sqlite3.Connection) -> set[str]:
     taken = {r[0] for r in conn.execute("SELECT run_slot FROM content_queue WHERE run_slot IS NOT NULL AND status IN ('publishing', 'done')")}
     attempts = get_state("slot_attempts") or {}
     exhausted = {k for k, v in attempts.items() if int(v) >= MAX_SLOT_ATTEMPTS}
-    return taken | exhausted | set(get_state("skipped_slots") or []) | set(load_schedule()["skip_slots"])
+    handled = taken | exhausted | set(get_state("skipped_slots") or []) | set(load_schedule()["skip_slots"])
+    active = conn.execute("SELECT 1 FROM content_queue WHERE status IN ('prepared', 'publishing') LIMIT 1").fetchone()
+    if active is None:
+        handled |= set(get_state("youtube_catchup_slots") or [])
+    return handled
 
 
 def skip_passed_slots_today(reason: str, now: datetime | None = None) -> list[str]:
@@ -2240,6 +2257,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/youtube/pending":
                 self._send(200, youtube_pending_next())
                 return
+            if path == "/youtube/catchup":
+                self._send(200, youtube_catchup_status(query.get("slot", [""])[0]))
+                return
             if path == "/products":
                 with connect() as conn:
                     products = [row_to_dict(row) for row in conn.execute("SELECT * FROM products ORDER BY product_id")]
@@ -2343,6 +2363,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/products/select-next":
                 self._send(200, select_next(body.get("files", [])))
+                return
+            if path == "/youtube/catchup":
+                self._send(200, youtube_catchup_mark(str(body.get("slot") or "")))
                 return
             if path == "/youtube/backfill-start":
                 self._send(200, youtube_backfill_start())
