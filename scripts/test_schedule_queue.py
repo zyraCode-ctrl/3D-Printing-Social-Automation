@@ -521,6 +521,17 @@ def test_meta_token() -> None:
     check("meta token: no debug data fails closed", not any(v for k, v in result({}).items() if not k.endswith("advisory") and k != "token"))
 
 
+def test_bare_drive_name() -> None:
+    parsed = S.parse_files([
+        {"name": "068", "id": "drive-68", "mimeType": "video/mp4"},
+        {"name": "notes", "id": "drive-notes", "mimeType": "video/mp4"},
+        {"name": "136.mp4", "id": "drive-136", "mimeType": "video/mp4"},
+    ])
+    check("bare Drive name 068 is treated as product 68 video", 68 in parsed["products"] and parsed["products"][68]["filename"] == "068.mp4", parsed)
+    check("numbered Drive file with extension still accepted", 136 in parsed["products"])
+    check("non-product Drive name is ignored", "notes" in parsed["ignored"])
+
+
 def test_disabled_platforms() -> None:
     os.environ.pop("DISABLED_PLATFORMS", None)
     check("config: Pinterest automation turned off; YouTube on", S.disabled_platforms() == ["pinterest"], S.disabled_platforms())
@@ -574,7 +585,7 @@ def test_video_platforms() -> None:
 
 def main() -> int:
     try:
-        for test in (test_schedule, test_schedule_save_rules, test_github_sync, test_queue_dry_run, test_queue_live, test_persistence, test_scheduler, test_http, test_gate, test_meta_token, test_video_platforms, test_disabled_platforms):
+        for test in (test_schedule, test_schedule_save_rules, test_github_sync, test_queue_dry_run, test_queue_live, test_persistence, test_scheduler, test_http, test_gate, test_meta_token, test_video_platforms, test_disabled_platforms, test_bare_drive_name):
             print(f"\n== {test.__name__} ==")
             test()
     finally:

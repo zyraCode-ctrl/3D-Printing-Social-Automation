@@ -68,6 +68,27 @@ STEP_SUMMARY_KEYS = (
 IMAGE_EXT = {"jpg", "jpeg", "png", "webp"}
 VIDEO_EXT = {"mp4", "mov"}
 FILENAME_RE = re.compile(r"^(\d+)\.(jpg|jpeg|png|webp|mp4|mov)$", re.IGNORECASE)
+BARE_PRODUCT_RE = re.compile(r"^(\d+)$")
+MIME_EXTENSION = {
+    "video/mp4": "mp4",
+    "video/quicktime": "mov",
+    "image/jpeg": "jpg",
+    "image/jpg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+}
+
+
+def media_filename(name: str, mime: str | None = None) -> str | None:
+    """Accept ProductID.ext, and a bare Product ID when Drive stored the file without an extension."""
+    cleaned = str(name or "").strip()
+    if FILENAME_RE.match(cleaned):
+        return cleaned
+    bare = BARE_PRODUCT_RE.match(cleaned)
+    ext = MIME_EXTENSION.get(str(mime or "").strip().lower())
+    if bare and ext:
+        return f"{bare.group(1)}.{ext}"
+    return None
 PLATFORM_COLUMNS = ("instagram", "facebook", "pinterest", "youtube")
 SUCCESS_STATUSES = {"published", "skipped"}
 
@@ -326,10 +347,11 @@ def parse_files(files: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
     grouped: dict[int, dict[str, Any]] = {}
     ignored: list[str] = []
     for item in files:
-        name = str(item.get("name") or item.get("filename") or "").strip()
-        match = FILENAME_RE.match(name)
-        if not match:
-            ignored.append(name)
+        raw_name = str(item.get("name") or item.get("filename") or "").strip()
+        name = media_filename(raw_name, item.get("mimeType") or item.get("mime_type"))
+        match = FILENAME_RE.match(name or "")
+        if not name or not match:
+            ignored.append(raw_name)
             continue
         product_id = int(match.group(1))
         ext = match.group(2).lower()
