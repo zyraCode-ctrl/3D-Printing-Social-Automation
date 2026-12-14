@@ -1174,6 +1174,15 @@ def youtube_backfill_start() -> dict[str, Any]:
     return {"ok": True, "attempted": []}
 
 
+def youtube_catchup_retry_status() -> dict[str, Any]:
+    return {"pending": bool(get_state("youtube_catchup_retry"))}
+
+
+def youtube_catchup_retry_set(pending: bool) -> dict[str, Any]:
+    set_state("youtube_catchup_retry", bool(pending))
+    return {"ok": True, "pending": bool(pending)}
+
+
 def youtube_catchup_status(slot: str) -> dict[str, Any]:
     done = slot in set(get_state("youtube_catchup_slots") or [])
     return {"slot": slot, "done": done}
@@ -2287,6 +2296,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/samples":
                 self._send(200, {"files": list_sample_files()})
                 return
+            if path == "/youtube/catchup-retry":
+                self._send(200, youtube_catchup_retry_status())
+                return
             if path == "/youtube/pending":
                 self._send(200, youtube_pending_next())
                 return
@@ -2396,6 +2408,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/products/select-next":
                 self._send(200, select_next(body.get("files", [])))
+                return
+            if path == "/youtube/catchup-retry":
+                self._send(200, youtube_catchup_retry_set(bool(body.get("pending"))))
                 return
             if path == "/youtube/catchup":
                 self._send(200, youtube_catchup_mark(str(body.get("slot") or "")))

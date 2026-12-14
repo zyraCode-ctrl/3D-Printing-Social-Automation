@@ -257,19 +257,93 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "91cae1ab-bd6a-5899-819f-292f108a4d88",
-      "name": "Read Short Binary",
-      "type": "n8n-nodes-base.readWriteFile",
-      "typeVersion": 1,
+      "id": "5e83970a-b818-5801-929b-533b90267533",
+      "name": "Open Live Session",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
       "position": [
         1700,
         -200
       ],
       "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Upload-Content-Type",
+              "value": "video/mp4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ snippet: { title: $('Prepare Shorts Job').item.json.title, description: $('Prepare Shorts Job').item.json.description, tags: $('Prepare Shorts Job').item.json.tags || [], categoryId: '28' }, status: { privacyStatus: $('Prepare Shorts Job').item.json.privacyStatus || 'public', selfDeclaredMadeForKids: false } }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "youTubeOAuth2Api",
+          "name": "YouTube account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "91cae1ab-bd6a-5899-819f-292f108a4d88",
+      "name": "Read Short Binary",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        -200
+      ],
+      "parameters": {
         "operation": "read",
-        "fileSelector": "={{ $json.local_path }}",
+        "fileSelector": "={{ $('Prepare Shorts Job').item.json.local_path }}",
         "options": {
           "dataPropertyName": "data"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "476b6d33-f675-55bc-9e9c-7f79a07f9ab5",
+      "name": "Send Short Bytes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2060,
+        -200
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Open Live Session').item.json.headers.location || $('Open Live Session').item.json.headers.Location }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "video/mp4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 300000
         }
       },
       "onError": "continueRegularOutput"
@@ -479,7 +553,7 @@
       "main": [
         [
           {
-            "node": "Read Short Binary",
+            "node": "Open Live Session",
             "type": "main",
             "index": 0
           }
@@ -504,18 +578,29 @@
         ]
       ]
     },
-    "Read Short Binary": {
+    "Open Live Session": {
       "main": [
         [
           {
-            "node": "Upload YouTube Short",
+            "node": "Read Short Binary",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Upload YouTube Short": {
+    "Read Short Binary": {
+      "main": [
+        [
+          {
+            "node": "Send Short Bytes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Short Bytes": {
       "main": [
         [
           {

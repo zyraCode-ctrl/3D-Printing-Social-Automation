@@ -361,6 +361,14 @@ def publish() -> dict:
     sched = tracking("GET", "/schedule")
     slot = sched.get("due_slot")
     if not slot:
+        retry = tracking("GET", "/youtube/catchup-retry")
+        if youtube_schedule_enabled() and retry.get("pending"):
+            print("Completing the missed scheduled YouTube Short.")
+            result = publish_scheduled_youtube("missed-slot-retry")
+            tracking("POST", "/youtube/catchup-retry", {"pending": False})
+            result["published"] = result.get("status") == "published"
+            result["reason"] = "youtube_catchup_retry"
+            return result
         print("No slot due; nothing to publish.")
         return {"published": False, "reason": "no_slot_due"}
     stack = Stack()
