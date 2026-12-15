@@ -1517,9 +1517,113 @@ return [{ json: {
         ),
         iff("youtube", "Upload Short?", "={{ !$json.skip_upload }}", TRUE, True, [1460, -120]),
         iff("youtube", "Upload Allowed?", "={{ !" + VALIDATE_ONLY + " }}", TRUE, True, [1580, -120]),
+        read_local_file("youtube", "Read Short Binary", "={{ $('Prepare Shorts Job').item.json.local_path }}", [1700, -200]),
+        code(
+            "youtube",
+            "Prepare Live Upload",
+            """
+const prepared = $('Prepare Shorts Job').first().json;
+const item = $input.first();
+const binary = (item.binary && item.binary.data) || {};
+let bytes = Number(binary.fileSize || 0);
+if (!bytes && binary.data) {
+  try { bytes = Buffer.from(binary.data, 'base64').length; } catch (e) { bytes = 0; }
+}
+if (!bytes) {
+  return [{ json: { product_id: prepared.product_id, platform: 'youtube', status: 'failed', error_message: 'YouTube Short binary is empty or unreadable.', skip_bytes: true }, binary: item.binary }];
+}
+return [{
+  json: {
+    ...prepared,
+    content_length: bytes,
+    mime_type: binary.mimeType || 'video/mp4',
+    skip_bytes: false,
+  },
+  binary: item.binary,
+}];
+""",
+            [1820, -200],
+        ),
+        iff("youtube", "Binary Ready?", "={{ !$json.skip_bytes }}", TRUE, True, [1880, -200]),
         node(
             "youtube",
-            "Open Upload Session",
+            "Open Live Session",
+            "n8n-nodes-base.httpRequest",
+            4.5,
+            {
+                "method": "POST",
+                "url": "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+                "authentication": "predefinedCredentialType",
+                "nodeCredentialType": "youTubeOAuth2Api",
+                "sendHeaders": True,
+                "headerParameters": {
+                    "parameters": [
+                        {"name": "X-Upload-Content-Type", "value": "={{ $json.mime_type || 'video/mp4' }}"},
+                        {"name": "X-Upload-Content-Length", "value": "={{ String($json.content_length) }}"},
+                    ]
+                },
+                "sendBody": True,
+                "contentType": "raw",
+                "rawContentType": "application/json",
+                "body": "={{ JSON.stringify({ snippet: { title: $json.title, description: $json.description, tags: $json.tags || [], categoryId: '28' }, status: { privacyStatus: $json.privacyStatus || 'public', selfDeclaredMadeForKids: false } }) }}",
+                "options": {"response": {"response": {"fullResponse": True}}, "timeout": 60000},
+            },
+            [1940, -200],
+            credentials={"youTubeOAuth2Api": {"id": "youTubeOAuth2Api", "name": "YouTube account"}},
+            onError="continueRegularOutput",
+        ),
+        code(
+            "youtube",
+            "Parse Live Session",
+            """
+const prepared = $('Prepare Live Upload').first().json;
+const session = $json;
+const headers = session.headers || {};
+const location = headers.location || headers.Location || headers['location'] || headers['Location'] || '';
+const statusCode = Number(session.statusCode || 0);
+const err = session.error ? String(session.error.message || JSON.stringify(session.error)).slice(0, 400) : '';
+if (!location || statusCode >= 400) {
+  return [{ json: {
+    product_id: prepared.product_id,
+    platform: 'youtube',
+    status: 'failed',
+    error_message: 'YouTube upload session rejected: ' + (err || ('HTTP ' + statusCode + ' without upload URL')),
+    skip_bytes: true,
+  }, binary: $('Prepare Live Upload').first().binary }];
+}
+return [{ json: {
+  ...prepared,
+  upload_url: String(location),
+  skip_bytes: false,
+}, binary: $('Prepare Live Upload').first().binary }];
+""",
+            [2060, -200],
+        ),
+        iff("youtube", "Session Ready?", "={{ !$json.skip_bytes && Boolean($json.upload_url) }}", TRUE, True, [2180, -200]),
+        node(
+            "youtube",
+            "Send Short Bytes",
+            "n8n-nodes-base.httpRequest",
+            4.5,
+            {
+                "method": "PUT",
+                "url": "={{ $json.upload_url }}",
+                "sendHeaders": True,
+                "headerParameters": {"parameters": [
+                    {"name": "Content-Type", "value": "={{ $json.mime_type || 'video/mp4' }}"},
+                    {"name": "Content-Length", "value": "={{ String($json.content_length) }}"},
+                ]},
+                "sendBody": True,
+                "contentType": "binaryData",
+                "inputDataFieldName": "data",
+                "options": {"timeout": 300000},
+            },
+            [2420, -280],
+            onError="continueRegularOutput",
+        ),
+        node(
+            "youtube",
+            "Validate Upload Session",
             "n8n-nodes-base.httpRequest",
             4.5,
             {
@@ -1536,69 +1640,6 @@ return [{ json: {
                 "options": {"response": {"response": {"fullResponse": True}}, "timeout": 60000},
             },
             [1820, 20],
-            credentials={"youTubeOAuth2Api": {"id": "youTubeOAuth2Api", "name": "YouTube account"}},
-            onError="continueRegularOutput",
-        ),
-        node(
-            "youtube",
-            "Open Live Session",
-            "n8n-nodes-base.httpRequest",
-            4.5,
-            {
-                "method": "POST",
-                "url": "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
-                "authentication": "predefinedCredentialType",
-                "nodeCredentialType": "youTubeOAuth2Api",
-                "sendHeaders": True,
-                "headerParameters": {"parameters": [{"name": "X-Upload-Content-Type", "value": "video/mp4"}]},
-                "sendBody": True,
-                "contentType": "raw",
-                "rawContentType": "application/json",
-                "body": "={{ JSON.stringify({ snippet: { title: $('Prepare Shorts Job').item.json.title, description: $('Prepare Shorts Job').item.json.description, tags: $('Prepare Shorts Job').item.json.tags || [], categoryId: '28' }, status: { privacyStatus: $('Prepare Shorts Job').item.json.privacyStatus || 'public', selfDeclaredMadeForKids: false } }) }}",
-                "options": {"response": {"response": {"fullResponse": True}}, "timeout": 60000},
-            },
-            [1700, -200],
-            credentials={"youTubeOAuth2Api": {"id": "youTubeOAuth2Api", "name": "YouTube account"}},
-            onError="continueRegularOutput",
-        ),
-        read_local_file("youtube", "Read Short Binary", "={{ $('Prepare Shorts Job').item.json.local_path }}", [1820, -200]),
-        node(
-            "youtube",
-            "Send Short Bytes",
-            "n8n-nodes-base.httpRequest",
-            4.5,
-            {
-                "method": "PUT",
-                "url": "={{ $('Open Live Session').item.json.headers.location || $('Open Live Session').item.json.headers.Location }}",
-                "sendHeaders": True,
-                "headerParameters": {"parameters": [{"name": "Content-Type", "value": "video/mp4"}]},
-                "sendBody": True,
-                "contentType": "binaryData",
-                "inputDataFieldName": "data",
-                "options": {"timeout": 300000},
-            },
-            [2060, -200],
-            onError="continueRegularOutput",
-        ),
-        node(
-            "youtube",
-            "Upload YouTube Short",
-            "n8n-nodes-base.youTube",
-            1,
-            {
-                "resource": "video",
-                "operation": "upload",
-                "title": "={{ $('Prepare Shorts Job').item.json.title }}",
-                "regionCode": "US",
-                "categoryId": "28",
-                "binaryProperty": "data",
-                "options": {
-                    "description": "={{ $('Prepare Shorts Job').item.json.description }}",
-                    "privacyStatus": "={{ $('Prepare Shorts Job').item.json.privacyStatus || 'private' }}",
-                    "tags": "={{ ($('Prepare Shorts Job').item.json.tags || []).join(',') }}",
-                },
-            },
-            [1940, -200],
             credentials={"youTubeOAuth2Api": {"id": "youTubeOAuth2Api", "name": "YouTube account"}},
             onError="continueRegularOutput",
         ),
@@ -1635,7 +1676,10 @@ if (!prepared.local_path) {
   } }];
 }
 const response = $json;
-const errMsg = (response.error && response.error.message) || response.message || '';
+if (response.skip_bytes && response.status === 'failed') {
+  return [{ json: response }];
+}
+const errMsg = (response.error && response.error.message) || response.message || response.error_message || '';
 const postId = response.id || response.videoId || response.uploadId || null;
 if (response.error || !postId) {
   let message = errMsg || JSON.stringify(response).slice(0, 500);
@@ -1646,6 +1690,8 @@ if (response.error || !postId) {
     message = 'YouTube API quota exceeded. Retry tomorrow or request quota increase. ' + message;
   } else if (lower.includes('youtubesignuprequired') || lower.includes('channel not found')) {
     message = 'YouTube channel may be missing on this Google account. ' + message;
+  } else if (lower.includes('url parameter must be a string')) {
+    message = 'YouTube upload URL was missing after opening the session. ' + message;
   }
   return [{ json: {
     product_id: prepared.product_id,
@@ -1663,7 +1709,7 @@ return [{ json: {
   shorts: true
 } }];
 """,
-            [2180, -120],
+            [2660, -120],
         ),
         iff("youtube", "Record Result?", "={{ !" + VALIDATE_ONLY + " }}", TRUE, True, [2300, -120]),
         noop("youtube", "Validation Result", [2420, -260]),
@@ -1685,11 +1731,17 @@ return [{ json: {
         ("Prepare Shorts Job", "Upload Short?"),
         ("Upload Short?", "Upload Allowed?", 0),
         ("Upload Short?", "Interpret Result", 1),
-        ("Upload Allowed?", "Open Live Session", 0),
-        ("Upload Allowed?", "Open Upload Session", 1),
-        ("Open Upload Session", "Interpret Result"),
-        ("Open Live Session", "Read Short Binary"),
-        ("Read Short Binary", "Send Short Bytes"),
+        ("Upload Allowed?", "Read Short Binary", 0),
+        ("Upload Allowed?", "Validate Upload Session", 1),
+        ("Validate Upload Session", "Interpret Result"),
+        ("Read Short Binary", "Prepare Live Upload"),
+        ("Prepare Live Upload", "Binary Ready?"),
+        ("Binary Ready?", "Open Live Session", 0),
+        ("Binary Ready?", "Interpret Result", 1),
+        ("Open Live Session", "Parse Live Session"),
+        ("Parse Live Session", "Session Ready?"),
+        ("Session Ready?", "Send Short Bytes", 0),
+        ("Session Ready?", "Interpret Result", 1),
         ("Send Short Bytes", "Interpret Result"),
         ("Interpret Result", "Record Result?"),
         ("Record Result?", "Store Platform Result", 0),
