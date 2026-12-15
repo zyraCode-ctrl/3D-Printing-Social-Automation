@@ -1145,9 +1145,8 @@ def status_payload() -> dict[str, Any]:
     }
 
 
-def youtube_pending_next() -> dict[str, Any]:
-    """Next video already live on Instagram and Facebook whose YouTube Short is still missing."""
-    attempted = {int(item) for item in (get_state("youtube_backfill_attempted") or [])}
+def youtube_pending_rows() -> list[dict[str, Any]]:
+    """Videos already live on Instagram and Facebook whose YouTube Short is still missing."""
     with connect() as conn:
         rows = conn.execute(
             """
@@ -1160,12 +1159,37 @@ def youtube_pending_next() -> dict[str, Any]:
             ORDER BY product_id
             """
         ).fetchall()
+    out: list[dict[str, Any]] = []
     for row in rows:
         record = row_to_dict(row)
-        assert record is not None
+        if record is not None:
+            out.append(record)
+    return out
+
+
+def youtube_pending_summary() -> dict[str, Any]:
+    """Count of Instagram/Facebook-complete videos still missing a YouTube Short."""
+    rows = youtube_pending_rows()
+    next_id = int(rows[0]["product_id"]) if rows else None
+    return {
+        "has_pending": bool(rows),
+        "count": len(rows),
+        "next_product_id": next_id,
+    }
+
+
+def youtube_pending_next() -> dict[str, Any]:
+    """Next video already live on Instagram and Facebook whose YouTube Short is still missing."""
+    attempted = {int(item) for item in (get_state("youtube_backfill_attempted") or [])}
+    for record in youtube_pending_rows():
         if int(record["product_id"]) in attempted:
             continue
-        return {"found": True, "product_id": record["product_id"], "filename": record.get("filename"), "youtube_status": record.get("youtube_status")}
+        return {
+            "found": True,
+            "product_id": record["product_id"],
+            "filename": record.get("filename"),
+            "youtube_status": record.get("youtube_status"),
+        }
     return {"found": False, "reason": "No pending YouTube Shorts remain for this backfill."}
 
 
@@ -2301,6 +2325,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/youtube/pending":
                 self._send(200, youtube_pending_next())
+                return
+            if path == "/youtube/pending-summary":
+                self._send(200, youtube_pending_summary())
                 return
             if path == "/youtube/catchup":
                 self._send(200, youtube_catchup_status(query.get("slot", [""])[0]))

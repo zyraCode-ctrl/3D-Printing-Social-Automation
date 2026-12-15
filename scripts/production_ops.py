@@ -413,21 +413,50 @@ def publish() -> dict:
             return result
         print("No slot due; nothing to publish.")
         return {"published": False, "reason": "no_slot_due"}
+
     stack = Stack()
-    print(f"Publishing slot {slot} ...")
+    result: dict = {"slot": slot}
+    pending = tracking("GET", "/youtube/pending-summary")
+    result["youtube_pending_before"] = {
+        "count": pending.get("count"),
+        "next_product_id": pending.get("next_product_id"),
+    }
+
+    # Pending Instagram/Facebook-complete Shorts use the YouTube slot first (one per due slot).
+    if youtube_schedule_enabled() and pending.get("has_pending"):
+        print(
+            f"YouTube catch-up first for slot {slot}: "
+            f"{pending.get('count')} pending Shorts (next product {pending.get('next_product_id')})."
+        )
+        result["youtube_catchup"] = publish_scheduled_youtube(slot)
+        if result["youtube_catchup"].get("status") == "published":
+            result["published"] = True
+    else:
+        print(f"No YouTube backlog for slot {slot}; daily publisher may include YouTube.")
+
+    print(f"Publishing daily queue head for slot {slot} (Instagram/Facebook; YouTube only if backlog is clear) ...")
     status, run = stack.run(DAILY)
     job = node_json(run, "Build Publish Job")
     product_id = job.get("product_id")
     claim = node_json(run, "Claim Queue Head")
-    result = {"slot": slot, "execution_status": status, "product_id": product_id, "claim_reason": claim.get("reason_code")}
+    result["execution_status"] = status
+    result["product_id"] = product_id
+    result["claim_reason"] = claim.get("reason_code")
     if product_id:
         record = tracking("GET", f"/products/{product_id}")
         result["overall_status"] = record.get("overall_status")
-        result["platforms"] = {p: {"status": record.get(f"{p}_status"), "post_id": record.get(f"{p}_post_id")} for p in ("instagram", "facebook", "pinterest", "youtube")}
-    if youtube_schedule_enabled():
-        result["youtube_catchup"] = publish_scheduled_youtube(slot)
-        if result["youtube_catchup"].get("status") == "published":
-            result["published"] = True
+        result["platforms"] = {
+            p: {"status": record.get(f"{p}_status"), "post_id": record.get(f"{p}_post_id")}
+            for p in ("instagram", "facebook", "pinterest", "youtube")
+        }
+    pending_after = tracking("GET", "/youtube/pending-summary")
+    result["youtube_pending_after"] = {
+        "count": pending_after.get("count"),
+        "has_pending": pending_after.get("has_pending"),
+        "next_product_id": pending_after.get("next_product_id"),
+    }
+    if result.get("platforms", {}).get("youtube", {}).get("status") == "published":
+        result["published"] = True
     print(json.dumps(result, indent=2))
     return result
 
