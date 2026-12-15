@@ -422,7 +422,7 @@ def publish() -> dict:
         "next_product_id": pending.get("next_product_id"),
     }
 
-    # Pending Instagram/Facebook-complete Shorts use the YouTube slot first (one per due slot).
+    # Older Instagram/Facebook-complete Shorts: one catch-up YouTube upload per due slot.
     if youtube_schedule_enabled() and pending.get("has_pending"):
         print(
             f"YouTube catch-up first for slot {slot}: "
@@ -432,9 +432,10 @@ def publish() -> dict:
         if result["youtube_catchup"].get("status") == "published":
             result["published"] = True
     else:
-        print(f"No YouTube backlog for slot {slot}; daily publisher may include YouTube.")
+        print(f"No YouTube backlog for slot {slot}.")
 
-    print(f"Publishing daily queue head for slot {slot} (Instagram/Facebook; YouTube only if backlog is clear) ...")
+    # New queue head: Instagram + Facebook + YouTube together in the same daily run.
+    print(f"Publishing daily queue head for slot {slot} (Instagram + YouTube in parallel for new content) ...")
     status, run = stack.run(DAILY)
     job = node_json(run, "Build Publish Job")
     product_id = job.get("product_id")

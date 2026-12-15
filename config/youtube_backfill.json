@@ -1,5 +1,6 @@
 {
   "enabled": false,
   "schedule": true,
-  "pending_first": true
+  "pending_first": true,
+  "parallel_new": true
 }
