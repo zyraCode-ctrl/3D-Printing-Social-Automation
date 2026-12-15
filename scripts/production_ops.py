@@ -341,8 +341,20 @@ def publish_scheduled_youtube(slot: str) -> dict:
             break
         skipped_missing.append(item.get("product_id"))
     error = str(item.get("error_message") or item.get("reason") or "")
-    transient = any(word in error.lower() for word in ("quota", "needs to be reconnected", "invalid_grant"))
-    if not transient:
+    transient = any(
+        word in error.lower()
+        for word in (
+            "quota",
+            "needs to be reconnected",
+            "invalid_grant",
+            "url parameter must be a string",
+            "upload session rejected",
+            "upload url was missing",
+            "drive re-download failed",
+        )
+    )
+    published = item.get("status") == "published" and bool(item.get("post_id"))
+    if published or (not transient and not item.get("done")):
         tracking("POST", "/youtube/catchup", {"slot": slot})
     result = {
         "execution_status": run_status,
@@ -364,7 +376,8 @@ def publish() -> dict:
         retry = tracking("GET", "/youtube/catchup-retry")
         if youtube_schedule_enabled() and retry.get("pending"):
             print("Completing the missed scheduled YouTube Short.")
-            result = publish_scheduled_youtube("missed-slot-retry")
+            slot_name = "missed-slot-retry-" + datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+            result = publish_scheduled_youtube(slot_name)
             tracking("POST", "/youtube/catchup-retry", {"pending": False})
             result["published"] = result.get("status") == "published"
             result["reason"] = "youtube_catchup_retry"
