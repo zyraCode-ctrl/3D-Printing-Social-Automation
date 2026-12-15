@@ -1572,7 +1572,10 @@ return [{ json: {
                 "contentType": "raw",
                 "rawContentType": "application/json",
                 "body": "={{ JSON.stringify({ snippet: { title: $json.title, description: $json.description, tags: $json.tags || [], categoryId: '28' }, status: { privacyStatus: $json.privacyStatus || 'public', selfDeclaredMadeForKids: false } }) }}",
-                "options": {"response": {"response": {"fullResponse": True}}, "timeout": 60000},
+                "options": {
+                    "response": {"response": {"fullResponse": True, "neverError": True}},
+                    "timeout": 60000,
+                },
             },
             [1940, -200],
             credentials={"youTubeOAuth2Api": {"id": "youTubeOAuth2Api", "name": "YouTube account"}},
@@ -1587,14 +1590,30 @@ const session = $json;
 const headers = session.headers || {};
 const location = headers.location || headers.Location || '';
 const statusCode = Number(session.statusCode || 0);
-const err = session.error ? String(session.error.message || JSON.stringify(session.error)).slice(0, 400) : '';
+let body = session.body;
+if (typeof body === 'string') {
+  try { body = JSON.parse(body); } catch (e) { body = { raw: body }; }
+}
+const apiErr = (body && body.error) || (session.error && session.error) || {};
+const apiMsg = String(apiErr.message || (session.error && session.error.message) || '').slice(0, 400);
+const apiReason = String(((apiErr.errors || [])[0] || {}).reason || '');
+const lower = (apiMsg + ' ' + apiReason).toLowerCase();
+let err = apiMsg || ('HTTP ' + statusCode + ' without upload URL');
+if (apiReason === 'uploadLimitExceeded' || lower.includes('exceeded the number of videos')) {
+  err = 'YouTube daily upload limit reached for this channel. Remaining Shorts stay queued for the next schedule slot after the limit resets. ' + apiMsg;
+} else if (lower.includes('quota')) {
+  err = 'YouTube API quota exceeded. Retry tomorrow or request a quota increase. ' + apiMsg;
+} else if (lower.includes('invalid_grant') || lower.includes('unauthorized') || lower.includes('login required')) {
+  err = 'YouTube OAuth is missing or expired. Open n8n → Credentials → YouTube account → Sign in with Google. ' + apiMsg;
+}
 if (!location || statusCode >= 400) {
   return [{ json: {
     product_id: prepared.product_id,
     platform: 'youtube',
     status: 'failed',
-    error_message: 'YouTube upload session rejected: ' + (err || ('HTTP ' + statusCode + ' without upload URL')),
+    error_message: 'YouTube upload session rejected: ' + err,
     skip_bytes: true,
+    youtube_api_reason: apiReason || null,
   } }];
 }
 return [{ json: {
@@ -1644,7 +1663,10 @@ return [{ json: {
                 "contentType": "raw",
                 "rawContentType": "application/json",
                 "body": "={{ JSON.stringify({ snippet: { title: $json.title, description: $json.description, tags: $json.tags || [], categoryId: '28' }, status: { privacyStatus: $json.privacyStatus, selfDeclaredMadeForKids: false } }) }}",
-                "options": {"response": {"response": {"fullResponse": True}}, "timeout": 60000},
+                "options": {
+                    "response": {"response": {"fullResponse": True, "neverError": True}},
+                    "timeout": 60000,
+                },
             },
             [1820, 20],
             credentials={"youTubeOAuth2Api": {"id": "youTubeOAuth2Api", "name": "YouTube account"}},
@@ -1660,9 +1682,21 @@ if (validateOnly && !prepared.skip_upload) {
   const session = $json;
   const headers = session.headers || {};
   const location = headers.location || headers.Location || '';
+  let body = session.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch (e) { body = { raw: body }; }
+  }
+  const apiErr = (body && body.error) || {};
+  const apiMsg = String(apiErr.message || (session.error && session.error.message) || ('upload session HTTP ' + session.statusCode)).slice(0, 400);
+  const apiReason = String(((apiErr.errors || [])[0] || {}).reason || '');
   const ok = Number(session.statusCode) === 200 && String(location).includes('upload_id=');
-  const err = session.error ? String(session.error.message || JSON.stringify(session.error)).slice(0, 400) : ('upload session HTTP ' + session.statusCode);
-  if (!ok) return [{ json: { product_id: prepared.product_id, platform: 'youtube', status: 'failed', error_message: 'YouTube upload session rejected: ' + err } }];
+  if (!ok) {
+    let err = apiMsg;
+    if (apiReason === 'uploadLimitExceeded' || apiMsg.toLowerCase().includes('exceeded the number of videos')) {
+      err = 'YouTube daily upload limit reached for this channel. Remaining Shorts stay queued for the next schedule slot after the limit resets. ' + apiMsg;
+    }
+    return [{ json: { product_id: prepared.product_id, platform: 'youtube', status: 'failed', error_message: 'YouTube upload session rejected: ' + err, youtube_api_reason: apiReason || null } }];
+  }
   return [{ json: { product_id: prepared.product_id, platform: 'youtube', status: 'validated', validate_only: true, shorts: true, privacy_status: prepared.privacyStatus, title: prepared.title, has_local_file: Boolean(prepared.local_path), note: 'resumable session opened; no bytes sent, no video created' } }];
 }
 if (prepared.skip_upload) {
@@ -1691,10 +1725,12 @@ const postId = response.id || response.videoId || response.uploadId || null;
 if (response.error || !postId) {
   let message = errMsg || JSON.stringify(response).slice(0, 500);
   const lower = String(message).toLowerCase();
-  if (lower.includes('invalid_grant') || lower.includes('unauthorized') || lower.includes('login required')) {
+  if (lower.includes('uploadlimitexceeded') || lower.includes('exceeded the number of videos')) {
+    message = 'YouTube daily upload limit reached for this channel. Remaining Shorts stay queued for the next schedule slot after the limit resets. ' + message;
+  } else if (lower.includes('invalid_grant') || lower.includes('unauthorized') || lower.includes('login required')) {
     message = 'YouTube OAuth is missing or expired. Open n8n → Credentials → YouTube account → Sign in with Google. ' + message;
   } else if (lower.includes('quota')) {
-    message = 'YouTube API quota exceeded. Retry tomorrow or request quota increase. ' + message;
+    message = 'YouTube API quota exceeded. Retry tomorrow or request a quota increase. ' + message;
   } else if (lower.includes('youtubesignuprequired') || lower.includes('channel not found')) {
     message = 'YouTube channel may be missing on this Google account. ' + message;
   } else if (lower.includes('url parameter must be a string')) {

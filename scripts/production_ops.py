@@ -335,22 +335,35 @@ def publish_scheduled_youtube(slot: str) -> dict:
                 item = found
                 break
         error = str(item.get("error_message") or item.get("reason") or "")
+        lower = error.lower()
+        upload_limit = any(
+            word in lower
+            for word in (
+                "uploadlimitexceeded",
+                "exceeded the number of videos",
+                "daily upload limit",
+            )
+        )
         missing = any(
-            word in error.lower()
+            word in lower
             for word in (
                 "drive re-download failed",
                 "media file is missing",
                 "no longer in the folder",
                 "no saved content",
-                "upload session rejected",
-                "bad request",
-                "url parameter must be a string",
                 "binary is empty",
                 "media size is missing",
             )
         )
-        print("scheduled youtube attempt:", {"product_id": item.get("product_id"), "status": item.get("status"), "error_message": item.get("error_message") or item.get("reason")})
-        if item.get("status") == "published" or item.get("done") or not missing:
+        print(
+            "scheduled youtube attempt:",
+            {
+                "product_id": item.get("product_id"),
+                "status": item.get("status"),
+                "error_message": item.get("error_message") or item.get("reason"),
+            },
+        )
+        if item.get("status") == "published" or item.get("done") or upload_limit or not missing:
             break
         skipped_missing.append(item.get("product_id"))
     error = str(item.get("error_message") or item.get("reason") or "")
@@ -358,6 +371,9 @@ def publish_scheduled_youtube(slot: str) -> dict:
         word in error.lower()
         for word in (
             "quota",
+            "uploadlimitexceeded",
+            "exceeded the number of videos",
+            "daily upload limit",
             "needs to be reconnected",
             "invalid_grant",
             "url parameter must be a string",
