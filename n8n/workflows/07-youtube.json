@@ -213,22 +213,21 @@
       }
     },
     {
-      "id": "91cae1ab-bd6a-5899-819f-292f108a4d88",
-      "name": "Read Short Binary",
-      "type": "n8n-nodes-base.readWriteFile",
-      "typeVersion": 1,
+      "id": "2298f1fb-ef49-5f8e-b898-f0cd252b58d9",
+      "name": "Media Size",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
       "position": [
         1700,
         -200
       ],
       "parameters": {
-        "operation": "read",
-        "fileSelector": "={{ $('Prepare Shorts Job').item.json.local_path }}",
+        "method": "GET",
+        "url": "={{ 'http://tracking-api:8081/media/size?name=' + String($('Prepare Shorts Job').item.json.local_path || '').split('/').pop() }}",
         "options": {
-          "dataPropertyName": "data"
+          "timeout": 60000
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "id": "67e065b1-0467-531e-bca8-eff86e1ef434",
@@ -240,7 +239,7 @@
         -200
       ],
       "parameters": {
-        "jsCode": "const prepared = $('Prepare Shorts Job').first().json;\nconst item = $input.first();\nconst binary = (item.binary && item.binary.data) || {};\nlet bytes = Number(binary.fileSize || 0);\nif (!bytes && binary.data) {\n  try { bytes = Buffer.from(binary.data, 'base64').length; } catch (e) { bytes = 0; }\n}\nif (!bytes) {\n  return [{ json: { product_id: prepared.product_id, platform: 'youtube', status: 'failed', error_message: 'YouTube Short binary is empty or unreadable.', skip_bytes: true }, binary: item.binary }];\n}\nreturn [{\n  json: {\n    ...prepared,\n    content_length: bytes,\n    mime_type: binary.mimeType || 'video/mp4',\n    skip_bytes: false,\n  },\n  binary: item.binary,\n}];\n"
+        "jsCode": "const prepared = $('Prepare Shorts Job').first().json;\nconst size = $json;\nconst bytes = Number(size.bytes || 0);\nconst filename = String((prepared.local_path || '').split('/').pop() || prepared.filename || '');\nif (!bytes || !filename) {\n  return [{ json: {\n    product_id: prepared.product_id,\n    platform: 'youtube',\n    status: 'failed',\n    error_message: 'YouTube Short media size is missing after Drive download.',\n    skip_bytes: true,\n  } }];\n}\nreturn [{ json: {\n  ...prepared,\n  filename,\n  content_length: bytes,\n  mime_type: 'video/mp4',\n  skip_bytes: false,\n} }];\n"
       }
     },
     {
@@ -296,7 +295,7 @@
           "parameters": [
             {
               "name": "X-Upload-Content-Type",
-              "value": "={{ $json.mime_type || 'video/mp4' }}"
+              "value": "video/mp4"
             },
             {
               "name": "X-Upload-Content-Length",
@@ -335,7 +334,7 @@
         -200
       ],
       "parameters": {
-        "jsCode": "const prepared = $('Prepare Live Upload').first().json;\nconst session = $json;\nconst headers = session.headers || {};\nconst location = headers.location || headers.Location || headers['location'] || headers['Location'] || '';\nconst statusCode = Number(session.statusCode || 0);\nconst err = session.error ? String(session.error.message || JSON.stringify(session.error)).slice(0, 400) : '';\nif (!location || statusCode >= 400) {\n  return [{ json: {\n    product_id: prepared.product_id,\n    platform: 'youtube',\n    status: 'failed',\n    error_message: 'YouTube upload session rejected: ' + (err || ('HTTP ' + statusCode + ' without upload URL')),\n    skip_bytes: true,\n  }, binary: $('Prepare Live Upload').first().binary }];\n}\nreturn [{ json: {\n  ...prepared,\n  upload_url: String(location),\n  skip_bytes: false,\n}, binary: $('Prepare Live Upload').first().binary }];\n"
+        "jsCode": "const prepared = $('Prepare Live Upload').first().json;\nconst session = $json;\nconst headers = session.headers || {};\nconst location = headers.location || headers.Location || '';\nconst statusCode = Number(session.statusCode || 0);\nconst err = session.error ? String(session.error.message || JSON.stringify(session.error)).slice(0, 400) : '';\nif (!location || statusCode >= 400) {\n  return [{ json: {\n    product_id: prepared.product_id,\n    platform: 'youtube',\n    status: 'failed',\n    error_message: 'YouTube upload session rejected: ' + (err || ('HTTP ' + statusCode + ' without upload URL')),\n    skip_bytes: true,\n  } }];\n}\nreturn [{ json: {\n  ...prepared,\n  upload_url: String(location),\n  skip_bytes: false,\n} }];\n"
       }
     },
     {
@@ -373,27 +372,45 @@
       }
     },
     {
+      "id": "91cae1ab-bd6a-5899-819f-292f108a4d88",
+      "name": "Read Short Binary",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        2300,
+        -280
+      ],
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "={{ $('Prepare Shorts Job').item.json.local_path }}",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
       "id": "476b6d33-f675-55bc-9e9c-7f79a07f9ab5",
       "name": "Send Short Bytes",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2420,
+        2540,
         -280
       ],
       "parameters": {
         "method": "PUT",
-        "url": "={{ $json.upload_url }}",
+        "url": "={{ $('Parse Live Session').item.json.upload_url }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Content-Type",
-              "value": "={{ $json.mime_type || 'video/mp4' }}"
+              "value": "video/mp4"
             },
             {
               "name": "Content-Length",
-              "value": "={{ String($json.content_length) }}"
+              "value": "={{ String($('Parse Live Session').item.json.content_length) }}"
             }
           ]
         },
@@ -625,7 +642,7 @@
       "main": [
         [
           {
-            "node": "Read Short Binary",
+            "node": "Media Size",
             "type": "main",
             "index": 0
           }
@@ -650,7 +667,7 @@
         ]
       ]
     },
-    "Read Short Binary": {
+    "Media Size": {
       "main": [
         [
           {
@@ -665,7 +682,25 @@
       "main": [
         [
           {
+            "node": "Binary Ready?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Binary Ready?": {
+      "main": [
+        [
+          {
             "node": "Open Live Session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Interpret Result",
             "type": "main",
             "index": 0
           }
@@ -698,7 +733,7 @@
       "main": [
         [
           {
-            "node": "Send Short Bytes",
+            "node": "Read Short Binary",
             "type": "main",
             "index": 0
           }
@@ -706,6 +741,17 @@
         [
           {
             "node": "Interpret Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Short Binary": {
+      "main": [
+        [
+          {
+            "node": "Send Short Bytes",
             "type": "main",
             "index": 0
           }

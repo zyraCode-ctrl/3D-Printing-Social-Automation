@@ -335,7 +335,20 @@ def publish_scheduled_youtube(slot: str) -> dict:
                 item = found
                 break
         error = str(item.get("error_message") or item.get("reason") or "")
-        missing = any(word in error.lower() for word in ("drive re-download failed", "media file is missing", "no longer in the folder", "no saved content"))
+        missing = any(
+            word in error.lower()
+            for word in (
+                "drive re-download failed",
+                "media file is missing",
+                "no longer in the folder",
+                "no saved content",
+                "upload session rejected",
+                "bad request",
+                "url parameter must be a string",
+                "binary is empty",
+                "media size is missing",
+            )
+        )
         print("scheduled youtube attempt:", {"product_id": item.get("product_id"), "status": item.get("status"), "error_message": item.get("error_message") or item.get("reason")})
         if item.get("status") == "published" or item.get("done") or not missing:
             break
