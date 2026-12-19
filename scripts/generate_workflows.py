@@ -26,7 +26,9 @@ WF = {
     "queue_prep": "3dprQueuePrep016",
     "path_check": "3dprPathCheck017",
     "youtube_backfill": "3dprYtBackfill018",
+    "trends_refresh": "3dprTrendsRef019",
 }
+YT_CRED = {"youTubeOAuth2Api": {"id": "youTubeOAuth2Api", "name": "YouTube account"}}
 
 TRACKING = "http://tracking-api:8081"
 DRIVE_CRED = {"googleDriveOAuth2Api": {"id": "googleDriveOAuth2Api", "name": "Google Drive account"}}
@@ -1203,6 +1205,27 @@ return [{ json: { ...base, status: 'published', post_id: postId, owner_verified:
         ("Blocked Result", "Store Platform Result"),
     ]
     return workflow("05 Facebook Publisher", WF["facebook"], nodes, pairs)
+
+
+def youtube_http(wf: str, name: str, url: str, pos: list[int], query: list[tuple[str, str]]) -> dict:
+    return node(
+        wf,
+        name,
+        "n8n-nodes-base.httpRequest",
+        4.5,
+        {
+            "method": "GET",
+            "url": url,
+            "sendQuery": True,
+            "queryParameters": {"parameters": [{"name": key, "value": value} for key, value in query]},
+            "authentication": "predefinedCredentialType",
+            "nodeCredentialType": "youTubeOAuth2Api",
+            "options": {"timeout": 60000},
+        },
+        pos,
+        credentials=dict(YT_CRED),
+        onError="continueRegularOutput",
+    )
 
 
 def pinterest_http(wf: str, name: str, method: str, url: str, pos: list[int], json_body: str | None = None) -> dict:
@@ -3523,6 +3546,155 @@ return [{ json: { product_id: r.product_id, pinterest: { status: r.status, post_
     return workflow("14 Live Pinterest Video Pin", WF["live_pin"], nodes, pairs)
 
 
+def trends_refresh_workflow() -> dict:
+    """Read-only YouTube + Pinterest trend cache. Never publishes."""
+    wf = "trends"
+    note = """## Trends Refresh
+
+Read-only cache for later SEO copy. Does **not** publish.
+
+- YouTube Data API `videos.list` `chart=mostPopular` for US, CA, GB, AU
+- Pinterest API v5 `GET /trends/keywords/{region}/top/growing`
+- Google Trends official API stays invite-only until alpha access is granted
+- Pinterest posting stays off
+- Runs on the regular cache schedule, not at post time
+"""
+    markets = [
+        ("US", "US", "US"),
+        ("CA", "CA", "CA"),
+        ("GB", "GB", "GB%2BIE"),
+        ("AU", "AU", "AU%2BNZ"),
+    ]
+    nodes = [
+        sticky(wf, "Note", note, [-420, -240], 420, 340, 5),
+        node(wf, "Run Manually", "n8n-nodes-base.manualTrigger", 1, {}, [0, 0]),
+        http_get(wf, "Load Trends Config", f"{TRACKING}/trends/config", [240, 0]),
+    ]
+    pairs: list[tuple] = [("Run Manually", "Load Trends Config")]
+    previous = "Load Trends Config"
+    x = 480
+    yt_names = []
+    pin_names = []
+    for market, yt_region, pin_region in markets:
+        yt_name = f"YouTube {market}"
+        pin_name = f"Pinterest {market}"
+        yt_names.append((market, yt_name))
+        pin_names.append((market, pin_name, pin_region.replace("%2B", "+")))
+        nodes.append(
+            youtube_http(
+                wf,
+                yt_name,
+                "https://www.googleapis.com/youtube/v3/videos",
+                [x, -80],
+                [
+                    ("part", "snippet"),
+                    ("chart", "mostPopular"),
+                    ("regionCode", yt_region),
+                    ("maxResults", "15"),
+                    ("videoCategoryId", "26"),
+                ],
+            )
+        )
+        pairs.append((previous, yt_name))
+        previous = yt_name
+        x += 220
+    search_names = []
+    for market, yt_region, _pin_region in markets:
+        search_name = f"YouTube Search {market}"
+        search_names.append((market, search_name))
+        nodes.append(
+            youtube_http(
+                wf,
+                search_name,
+                "https://www.googleapis.com/youtube/v3/search",
+                [x, -80],
+                [
+                    ("part", "snippet"),
+                    ("q", "3d printed"),
+                    ("type", "video"),
+                    ("videoDuration", "short"),
+                    ("regionCode", yt_region),
+                    ("maxResults", "10"),
+                    ("relevanceLanguage", "en"),
+                    ("safeSearch", "strict"),
+                ],
+            )
+        )
+        pairs.append((previous, search_name))
+        previous = search_name
+        x += 220
+    for market, yt_region, pin_region in markets:
+        pin_name = f"Pinterest {market}"
+        nodes.append(
+            pinterest_http(
+                wf,
+                pin_name,
+                "GET",
+                f"https://api.pinterest.com/v5/trends/keywords/{pin_region}/top/growing?interests=home_decor&interests=diy_and_crafts&interests=design&limit=25",
+                [x, 80],
+            )
+        )
+        pairs.append((previous, pin_name))
+        previous = pin_name
+        x += 220
+    yt_js = ",\n  ".join(
+        f"{market}: (() => {{ const raw = $('{name}').first().json || {{}}; const search = $('{search_name}').first().json || {{}}; const errText = (r) => {{ if (!r) return null; const err = r.error || ((r.code && r.message) ? r : null); if (!err) return null; if (typeof err === 'string') return err.slice(0, 240); return String(err.message || err.description || JSON.stringify(err)).slice(0, 240); }}; const items = Array.isArray(raw.items) ? raw.items : []; const found = Array.isArray(search.items) ? search.items : []; const err = errText(raw) || errText(search); return {{ ok: !errText(raw) && items.length > 0, error: err, most_popular: items.map((it) => ({{ id: it.id, title: (it.snippet && it.snippet.title) || '', channel: (it.snippet && it.snippet.channelTitle) || '', tags: (it.snippet && it.snippet.tags) || [] }})), niche_shorts: found.map((it) => ({{ id: (it.id && (it.id.videoId || it.id)) || '', title: (it.snippet && it.snippet.title) || '', channel: (it.snippet && it.snippet.channelTitle) || '', tags: [] }})) }}; }})()"
+        for (market, name), (_market, search_name) in zip(yt_names, search_names)
+    )
+    pin_js = ",\n  ".join(
+        f"{market}: (() => {{ const raw = $('{name}').first().json || {{}}; const errText = (r) => {{ if (!r) return null; const err = r.error || ((r.code && r.message) ? r : null); if (!err) return null; if (typeof err === 'string') return err.slice(0, 240); return String(err.message || err.description || JSON.stringify(err)).slice(0, 240); }}; const items = Array.isArray(raw.trends) ? raw.trends : []; const err = errText(raw) || ((!items.length) ? 'Pinterest Trends request failed or returned no keywords' : null); return {{ ok: !err && items.length > 0, error: err, region: '{region}', trends: items.map((it) => ({{ keyword: it.keyword, pct_growth_wow: it.pct_growth_wow, pct_growth_mom: it.pct_growth_mom, pct_growth_yoy: it.pct_growth_yoy }})) }}; }})()"
+        for market, name, region in pin_names
+    )
+    nodes.append(
+        code(
+            wf,
+            "Build Snapshot",
+            f"""
+const youtubeMarkets = {{
+  {yt_js}
+}};
+const pinterestMarkets = {{
+  {pin_js}
+}};
+const youtubeOk = Object.values(youtubeMarkets).some((m) => m.ok);
+const pinterestOk = Object.values(pinterestMarkets).some((m) => m.ok);
+return [{{ json: {{
+  youtube: {{ ok: youtubeOk, markets: youtubeMarkets }},
+  pinterest: {{ ok: pinterestOk, posting_enabled: false, markets: pinterestMarkets }},
+  pinterest_posting_enabled: false
+}} }}];
+""",
+            [x, 0],
+        )
+    )
+    pairs.append((previous, "Build Snapshot"))
+    nodes.append(
+        http_post_json_object(wf, "Save Snapshot", f"{TRACKING}/trends/snapshot", "$json", [x + 240, 0])
+    )
+    pairs.append(("Build Snapshot", "Save Snapshot"))
+    nodes.append(
+        code(
+            wf,
+            "Summarize Refresh",
+            """
+const saved = $json || {};
+return [{ json: {
+  ok: Boolean(saved.ok),
+  fetched_at: saved.fetched_at || null,
+  youtube_ok: Boolean((saved.youtube || {}).ok),
+  pinterest_ok: Boolean((saved.pinterest || {}).ok),
+  pinterest_posting_enabled: false,
+  google_trends: ((saved.google_trends || {}).status) || 'invite_only',
+  dry_run: saved.dry_run !== false
+} }];
+""",
+            [x + 480, 0],
+        )
+    )
+    pairs.append(("Save Snapshot", "Summarize Refresh"))
+    return workflow("19 Trends Refresh", WF["trends_refresh"], nodes, pairs)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     docs = [
@@ -3542,6 +3714,7 @@ def main() -> None:
         ("16-queue-preparer.json", queue_preparer_workflow()),
         ("17-publish-path-check.json", publish_path_check_workflow()),
         ("18-youtube-backfill.json", youtube_backfill_workflow()),
+        ("19-trends-refresh.json", trends_refresh_workflow()),
         ("01-daily-publisher.json", daily_workflow()),
         ("02-admin-control.json", admin_workflow()),
     ]

@@ -16,6 +16,8 @@ Keep `DRY_RUN=true`. Do **not** create Pins or publish. Do **not** paste App ID,
 | Board id env | `PINTEREST_BOARD_ID` (set after OAuth lists your boards) |
 | Optional env prefills | `PINTEREST_OAUTH_CLIENT_ID`, `PINTEREST_OAUTH_CLIENT_SECRET` |
 | Required scopes | `user_accounts:read` · `boards:read` · `boards:write` · `pins:read` · `pins:write` |
+| Trends read | `GET /v5/trends/keywords/{region}/top/growing` using `user_accounts:read` |
+| Regular cache | `19 Trends Refresh` stores US / CA / GB+IE / AU+NZ keywords every 12 hours |
 
 Import can create the empty **Pinterest account** OAuth2 credential and attach it to the publisher + probe. **Connect my account** still requires your browser in n8n.
 
@@ -43,8 +45,17 @@ Do not add redirect URIs or paste secrets into n8n yet — wait for the next sin
 
 Keep `DRY_RUN=true`. Do not create Pins.
 
+## Trends API (read-only)
+
+Pinterest posting stays off (`disabled_platforms` includes `pinterest`). Trends reads do not create Pins.
+
+Production already has a connected **Pinterest account** OAuth credential with `user_accounts:read`. After this branch is deployed, each production run refreshes the trend cache when it is older than 12 hours.
+
+Local n8n still needs **Connect my account** if that machine has an empty Pinterest credential. Paste App ID/Secret only into n8n, never into chat.
+
 ## What will not happen yet
 
 - No Pin create
 - No `DRY_RUN=false`
 - No Meta / Instagram / Facebook setup in this phase
+- Pinterest remains disabled for scheduled publishing

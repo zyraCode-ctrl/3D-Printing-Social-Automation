@@ -755,6 +755,7 @@
         ['Facebook Page ID', c.facebook_page_id ? `<span class="mono">${esc(c.facebook_page_id)}</span> (Page only)` : yes(c.facebook_page_id_set)],
         ['Instagram account', c.instagram_business_account_id ? `<span class="mono">${esc(c.instagram_business_account_id)}</span>` : yes(c.instagram_account_set)],
         ['Pinterest board', yes(c.pinterest_board_set)],
+        ['Trend cache', c.trends ? `${c.trends.youtube_ok ? 'YouTube ready' : 'YouTube waiting'} · ${c.trends.pinterest_ok ? 'Pinterest ready' : 'Pinterest waiting'} · every ${esc(c.trends.refresh_hours)}h · Google Trends ${esc(c.trends.google_trends || 'invite-only')}` : 'not refreshed yet'],
       ].map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join('');
     }
 

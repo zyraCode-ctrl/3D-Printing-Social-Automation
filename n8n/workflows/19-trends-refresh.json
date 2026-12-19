@@ -1,0 +1,850 @@
+{
+  "id": "3dprTrendsRef019",
+  "name": "19 Trends Refresh",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "a4ece451-6614-5fd1-8d8f-976a0388c6e7",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -240
+      ],
+      "parameters": {
+        "content": "## Trends Refresh\n\nRead-only cache for later SEO copy. Does **not** publish.\n\n- YouTube Data API `videos.list` `chart=mostPopular` for US, CA, GB, AU\n- Pinterest API v5 `GET /trends/keywords/{region}/top/growing`\n- Google Trends official API stays invite-only until alpha access is granted\n- Pinterest posting stays off\n- Runs on the regular cache schedule, not at post time\n",
+        "width": 420,
+        "height": 340,
+        "color": 5
+      }
+    },
+    {
+      "id": "cee29a5e-6581-5eb7-8b1b-760d74314032",
+      "name": "Run Manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6bf8f3db-4822-5c1c-802f-039c7142298b",
+      "name": "Load Trends Config",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://tracking-api:8081/trends/config",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "ac312b5d-f146-5cc3-92be-72219c265767",
+      "name": "YouTube US",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/youtube/v3/videos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "chart",
+              "value": "mostPopular"
+            },
+            {
+              "name": "regionCode",
+              "value": "US"
+            },
+            {
+              "name": "maxResults",
+              "value": "15"
+            },
+            {
+              "name": "videoCategoryId",
+              "value": "26"
+            }
+          ]
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "youTubeOAuth2Api",
+          "name": "YouTube account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "496667e9-bf4f-500b-afa2-62c84afecd5e",
+      "name": "YouTube CA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        700,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/youtube/v3/videos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "chart",
+              "value": "mostPopular"
+            },
+            {
+              "name": "regionCode",
+              "value": "CA"
+            },
+            {
+              "name": "maxResults",
+              "value": "15"
+            },
+            {
+              "name": "videoCategoryId",
+              "value": "26"
+            }
+          ]
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "youTubeOAuth2Api",
+          "name": "YouTube account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "54324312-8086-5359-8f52-6242e6f533e4",
+      "name": "YouTube GB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        920,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/youtube/v3/videos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "chart",
+              "value": "mostPopular"
+            },
+            {
+              "name": "regionCode",
+              "value": "GB"
+            },
+            {
+              "name": "maxResults",
+              "value": "15"
+            },
+            {
+              "name": "videoCategoryId",
+              "value": "26"
+            }
+          ]
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "youTubeOAuth2Api",
+          "name": "YouTube account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "92d8cf20-378e-5151-aae9-edb4db1744ef",
+      "name": "YouTube AU",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1140,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/youtube/v3/videos",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "chart",
+              "value": "mostPopular"
+            },
+            {
+              "name": "regionCode",
+              "value": "AU"
+            },
+            {
+              "name": "maxResults",
+              "value": "15"
+            },
+            {
+              "name": "videoCategoryId",
+              "value": "26"
+            }
+          ]
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "youTubeOAuth2Api",
+          "name": "YouTube account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "5c943025-4da0-5b1f-8a1f-4f6b9b7eb16d",
+      "name": "YouTube Search US",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/youtube/v3/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "q",
+              "value": "3d printed"
+            },
+            {
+              "name": "type",
+              "value": "video"
+            },
+            {
+              "name": "videoDuration",
+              "value": "short"
+            },
+            {
+              "name": "regionCode",
+              "value": "US"
+            },
+            {
+              "name": "maxResults",
+              "value": "10"
+            },
+            {
+              "name": "relevanceLanguage",
+              "value": "en"
+            },
+            {
+              "name": "safeSearch",
+              "value": "strict"
+            }
+          ]
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "youTubeOAuth2Api",
+          "name": "YouTube account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "40e5999e-7642-5b93-ac1f-48d18821875d",
+      "name": "YouTube Search CA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/youtube/v3/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "q",
+              "value": "3d printed"
+            },
+            {
+              "name": "type",
+              "value": "video"
+            },
+            {
+              "name": "videoDuration",
+              "value": "short"
+            },
+            {
+              "name": "regionCode",
+              "value": "CA"
+            },
+            {
+              "name": "maxResults",
+              "value": "10"
+            },
+            {
+              "name": "relevanceLanguage",
+              "value": "en"
+            },
+            {
+              "name": "safeSearch",
+              "value": "strict"
+            }
+          ]
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "youTubeOAuth2Api",
+          "name": "YouTube account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "f4032c50-6ced-553f-933f-e6b6bf0b931b",
+      "name": "YouTube Search GB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1800,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/youtube/v3/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "q",
+              "value": "3d printed"
+            },
+            {
+              "name": "type",
+              "value": "video"
+            },
+            {
+              "name": "videoDuration",
+              "value": "short"
+            },
+            {
+              "name": "regionCode",
+              "value": "GB"
+            },
+            {
+              "name": "maxResults",
+              "value": "10"
+            },
+            {
+              "name": "relevanceLanguage",
+              "value": "en"
+            },
+            {
+              "name": "safeSearch",
+              "value": "strict"
+            }
+          ]
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "youTubeOAuth2Api",
+          "name": "YouTube account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "337d496d-4e89-55ae-af71-512f336b5204",
+      "name": "YouTube Search AU",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2020,
+        -80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/youtube/v3/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "q",
+              "value": "3d printed"
+            },
+            {
+              "name": "type",
+              "value": "video"
+            },
+            {
+              "name": "videoDuration",
+              "value": "short"
+            },
+            {
+              "name": "regionCode",
+              "value": "AU"
+            },
+            {
+              "name": "maxResults",
+              "value": "10"
+            },
+            {
+              "name": "relevanceLanguage",
+              "value": "en"
+            },
+            {
+              "name": "safeSearch",
+              "value": "strict"
+            }
+          ]
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "youTubeOAuth2Api",
+          "name": "YouTube account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "85ca1797-65bb-5ec7-b621-3196232a6f6f",
+      "name": "Pinterest US",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.pinterest.com/v5/trends/keywords/US/top/growing?interests=home_decor&interests=diy_and_crafts&interests=design&limit=25",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "id": "oAuth2Api",
+          "name": "Pinterest account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "d345286d-16d6-5446-98a3-c64546bc213b",
+      "name": "Pinterest CA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2460,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.pinterest.com/v5/trends/keywords/CA/top/growing?interests=home_decor&interests=diy_and_crafts&interests=design&limit=25",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "id": "oAuth2Api",
+          "name": "Pinterest account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "a520fd3a-4881-53e8-a482-8269a1287043",
+      "name": "Pinterest GB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2680,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.pinterest.com/v5/trends/keywords/GB%2BIE/top/growing?interests=home_decor&interests=diy_and_crafts&interests=design&limit=25",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "id": "oAuth2Api",
+          "name": "Pinterest account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2cb407c8-be6b-5e3f-a4da-cc1e3fe25eac",
+      "name": "Pinterest AU",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2900,
+        80
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.pinterest.com/v5/trends/keywords/AU%2BNZ/top/growing?interests=home_decor&interests=diy_and_crafts&interests=design&limit=25",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "credentials": {
+        "oAuth2Api": {
+          "id": "oAuth2Api",
+          "name": "Pinterest account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "066b85e0-230b-50f9-810a-78ef840e16b9",
+      "name": "Build Snapshot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const youtubeMarkets = {\n  US: (() => { const raw = $('YouTube US').first().json || {}; const search = $('YouTube Search US').first().json || {}; const errText = (r) => { if (!r) return null; const err = r.error || ((r.code && r.message) ? r : null); if (!err) return null; if (typeof err === 'string') return err.slice(0, 240); return String(err.message || err.description || JSON.stringify(err)).slice(0, 240); }; const items = Array.isArray(raw.items) ? raw.items : []; const found = Array.isArray(search.items) ? search.items : []; const err = errText(raw) || errText(search); return { ok: !errText(raw) && items.length > 0, error: err, most_popular: items.map((it) => ({ id: it.id, title: (it.snippet && it.snippet.title) || '', channel: (it.snippet && it.snippet.channelTitle) || '', tags: (it.snippet && it.snippet.tags) || [] })), niche_shorts: found.map((it) => ({ id: (it.id && (it.id.videoId || it.id)) || '', title: (it.snippet && it.snippet.title) || '', channel: (it.snippet && it.snippet.channelTitle) || '', tags: [] })) }; })(),\n  CA: (() => { const raw = $('YouTube CA').first().json || {}; const search = $('YouTube Search CA').first().json || {}; const errText = (r) => { if (!r) return null; const err = r.error || ((r.code && r.message) ? r : null); if (!err) return null; if (typeof err === 'string') return err.slice(0, 240); return String(err.message || err.description || JSON.stringify(err)).slice(0, 240); }; const items = Array.isArray(raw.items) ? raw.items : []; const found = Array.isArray(search.items) ? search.items : []; const err = errText(raw) || errText(search); return { ok: !errText(raw) && items.length > 0, error: err, most_popular: items.map((it) => ({ id: it.id, title: (it.snippet && it.snippet.title) || '', channel: (it.snippet && it.snippet.channelTitle) || '', tags: (it.snippet && it.snippet.tags) || [] })), niche_shorts: found.map((it) => ({ id: (it.id && (it.id.videoId || it.id)) || '', title: (it.snippet && it.snippet.title) || '', channel: (it.snippet && it.snippet.channelTitle) || '', tags: [] })) }; })(),\n  GB: (() => { const raw = $('YouTube GB').first().json || {}; const search = $('YouTube Search GB').first().json || {}; const errText = (r) => { if (!r) return null; const err = r.error || ((r.code && r.message) ? r : null); if (!err) return null; if (typeof err === 'string') return err.slice(0, 240); return String(err.message || err.description || JSON.stringify(err)).slice(0, 240); }; const items = Array.isArray(raw.items) ? raw.items : []; const found = Array.isArray(search.items) ? search.items : []; const err = errText(raw) || errText(search); return { ok: !errText(raw) && items.length > 0, error: err, most_popular: items.map((it) => ({ id: it.id, title: (it.snippet && it.snippet.title) || '', channel: (it.snippet && it.snippet.channelTitle) || '', tags: (it.snippet && it.snippet.tags) || [] })), niche_shorts: found.map((it) => ({ id: (it.id && (it.id.videoId || it.id)) || '', title: (it.snippet && it.snippet.title) || '', channel: (it.snippet && it.snippet.channelTitle) || '', tags: [] })) }; })(),\n  AU: (() => { const raw = $('YouTube AU').first().json || {}; const search = $('YouTube Search AU').first().json || {}; const errText = (r) => { if (!r) return null; const err = r.error || ((r.code && r.message) ? r : null); if (!err) return null; if (typeof err === 'string') return err.slice(0, 240); return String(err.message || err.description || JSON.stringify(err)).slice(0, 240); }; const items = Array.isArray(raw.items) ? raw.items : []; const found = Array.isArray(search.items) ? search.items : []; const err = errText(raw) || errText(search); return { ok: !errText(raw) && items.length > 0, error: err, most_popular: items.map((it) => ({ id: it.id, title: (it.snippet && it.snippet.title) || '', channel: (it.snippet && it.snippet.channelTitle) || '', tags: (it.snippet && it.snippet.tags) || [] })), niche_shorts: found.map((it) => ({ id: (it.id && (it.id.videoId || it.id)) || '', title: (it.snippet && it.snippet.title) || '', channel: (it.snippet && it.snippet.channelTitle) || '', tags: [] })) }; })()\n};\nconst pinterestMarkets = {\n  US: (() => { const raw = $('Pinterest US').first().json || {}; const errText = (r) => { if (!r) return null; const err = r.error || ((r.code && r.message) ? r : null); if (!err) return null; if (typeof err === 'string') return err.slice(0, 240); return String(err.message || err.description || JSON.stringify(err)).slice(0, 240); }; const items = Array.isArray(raw.trends) ? raw.trends : []; const err = errText(raw) || ((!items.length) ? 'Pinterest Trends request failed or returned no keywords' : null); return { ok: !err && items.length > 0, error: err, region: 'US', trends: items.map((it) => ({ keyword: it.keyword, pct_growth_wow: it.pct_growth_wow, pct_growth_mom: it.pct_growth_mom, pct_growth_yoy: it.pct_growth_yoy })) }; })(),\n  CA: (() => { const raw = $('Pinterest CA').first().json || {}; const errText = (r) => { if (!r) return null; const err = r.error || ((r.code && r.message) ? r : null); if (!err) return null; if (typeof err === 'string') return err.slice(0, 240); return String(err.message || err.description || JSON.stringify(err)).slice(0, 240); }; const items = Array.isArray(raw.trends) ? raw.trends : []; const err = errText(raw) || ((!items.length) ? 'Pinterest Trends request failed or returned no keywords' : null); return { ok: !err && items.length > 0, error: err, region: 'CA', trends: items.map((it) => ({ keyword: it.keyword, pct_growth_wow: it.pct_growth_wow, pct_growth_mom: it.pct_growth_mom, pct_growth_yoy: it.pct_growth_yoy })) }; })(),\n  GB: (() => { const raw = $('Pinterest GB').first().json || {}; const errText = (r) => { if (!r) return null; const err = r.error || ((r.code && r.message) ? r : null); if (!err) return null; if (typeof err === 'string') return err.slice(0, 240); return String(err.message || err.description || JSON.stringify(err)).slice(0, 240); }; const items = Array.isArray(raw.trends) ? raw.trends : []; const err = errText(raw) || ((!items.length) ? 'Pinterest Trends request failed or returned no keywords' : null); return { ok: !err && items.length > 0, error: err, region: 'GB+IE', trends: items.map((it) => ({ keyword: it.keyword, pct_growth_wow: it.pct_growth_wow, pct_growth_mom: it.pct_growth_mom, pct_growth_yoy: it.pct_growth_yoy })) }; })(),\n  AU: (() => { const raw = $('Pinterest AU').first().json || {}; const errText = (r) => { if (!r) return null; const err = r.error || ((r.code && r.message) ? r : null); if (!err) return null; if (typeof err === 'string') return err.slice(0, 240); return String(err.message || err.description || JSON.stringify(err)).slice(0, 240); }; const items = Array.isArray(raw.trends) ? raw.trends : []; const err = errText(raw) || ((!items.length) ? 'Pinterest Trends request failed or returned no keywords' : null); return { ok: !err && items.length > 0, error: err, region: 'AU+NZ', trends: items.map((it) => ({ keyword: it.keyword, pct_growth_wow: it.pct_growth_wow, pct_growth_mom: it.pct_growth_mom, pct_growth_yoy: it.pct_growth_yoy })) }; })()\n};\nconst youtubeOk = Object.values(youtubeMarkets).some((m) => m.ok);\nconst pinterestOk = Object.values(pinterestMarkets).some((m) => m.ok);\nreturn [{ json: {\n  youtube: { ok: youtubeOk, markets: youtubeMarkets },\n  pinterest: { ok: pinterestOk, posting_enabled: false, markets: pinterestMarkets },\n  pinterest_posting_enabled: false\n} }];\n"
+      }
+    },
+    {
+      "id": "84999cef-1688-5d98-b603-aac19c25080f",
+      "name": "Save Snapshot",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3360,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://tracking-api:8081/trends/snapshot",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 120000
+        }
+      }
+    },
+    {
+      "id": "82efdae3-cd9e-5ebb-8988-ff91298aa445",
+      "name": "Summarize Refresh",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const saved = $json || {};\nreturn [{ json: {\n  ok: Boolean(saved.ok),\n  fetched_at: saved.fetched_at || null,\n  youtube_ok: Boolean((saved.youtube || {}).ok),\n  pinterest_ok: Boolean((saved.pinterest || {}).ok),\n  pinterest_posting_enabled: false,\n  google_trends: ((saved.google_trends || {}).status) || 'invite_only',\n  dry_run: saved.dry_run !== false\n} }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Run Manually": {
+      "main": [
+        [
+          {
+            "node": "Load Trends Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Trends Config": {
+      "main": [
+        [
+          {
+            "node": "YouTube US",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube US": {
+      "main": [
+        [
+          {
+            "node": "YouTube CA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube CA": {
+      "main": [
+        [
+          {
+            "node": "YouTube GB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube GB": {
+      "main": [
+        [
+          {
+            "node": "YouTube AU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube AU": {
+      "main": [
+        [
+          {
+            "node": "YouTube Search US",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube Search US": {
+      "main": [
+        [
+          {
+            "node": "YouTube Search CA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube Search CA": {
+      "main": [
+        [
+          {
+            "node": "YouTube Search GB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube Search GB": {
+      "main": [
+        [
+          {
+            "node": "YouTube Search AU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube Search AU": {
+      "main": [
+        [
+          {
+            "node": "Pinterest US",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinterest US": {
+      "main": [
+        [
+          {
+            "node": "Pinterest CA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinterest CA": {
+      "main": [
+        [
+          {
+            "node": "Pinterest GB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinterest GB": {
+      "main": [
+        [
+          {
+            "node": "Pinterest AU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinterest AU": {
+      "main": [
+        [
+          {
+            "node": "Build Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Save Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Summarize Refresh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "3dprErrorLog008"
+  },
+  "pinData": {},
+  "versionId": "14d7f225-bbf4-546a-a9a3-9325a3343d17",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

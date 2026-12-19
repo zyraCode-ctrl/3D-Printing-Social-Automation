@@ -96,6 +96,20 @@ def validate_production_ai(ai_path: Path, daily_path: Path) -> list[str]:
         errors.append("05-facebook.json: Facebook publisher must use facebookGraphApi")
     if not (ROOT / "09-meta-auth-probe.json").exists():
         errors.append("09-meta-auth-probe.json is missing")
+    trends_path = ROOT / "19-trends-refresh.json"
+    if not trends_path.exists():
+        errors.append("19-trends-refresh.json is missing")
+    else:
+        trends_blob = trends_path.read_text(encoding="utf-8")
+        if "chart=mostPopular" not in trends_blob and "mostPopular" not in trends_blob:
+            errors.append("19-trends-refresh.json: YouTube mostPopular fetch is missing")
+        if "/v5/trends/keywords/" not in trends_blob:
+            errors.append("19-trends-refresh.json: Pinterest Trends fetch is missing")
+        if "/trends/snapshot" not in trends_blob:
+            errors.append("19-trends-refresh.json: snapshot save is missing")
+        for banned in ("/v5/pins", "videos.insert", "media_publish"):
+            if banned in trends_blob:
+                errors.append(f"19-trends-refresh.json: must not publish ({banned})")
     return errors
 
 

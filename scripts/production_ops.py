@@ -6,6 +6,7 @@
                                        --deep also uploads the queue head to IG/FB without publishing
   publish                              run 01 Daily Publisher for the due slot (no-op when none is due)
   refill [--max N]                     run 16 Content Queue Preparer until the buffer target is reached
+  refresh-trends                       refresh the YouTube/Pinterest trend cache when it is due
   export --out DIR                     write state/slots.json, state/queue.json and site/data.json
 
 Never prints tokens: probe summaries only contain ids, names and booleans.
@@ -34,6 +35,7 @@ EXPECTED_PAGE_ID = os.environ.get("EXPECTED_PAGE_ID", "1294584743741605")
 DAILY = "3dprDailyPub0001"
 PREPARER = "3dprQueuePrep016"
 YOUTUBE_BACKFILL = "3dprYtBackfill018"
+TRENDS_REFRESH = "3dprTrendsRef019"
 PATH_CHECK = "3dprPathCheck017"
 META_REQUIRED_SCOPES = ("pages_show_list", "pages_read_engagement", "pages_manage_posts", "instagram_basic", "instagram_content_publish")
 META_TOKEN_MIN_DAYS = float(os.environ.get("META_TOKEN_MIN_DAYS", "7"))
@@ -551,6 +553,38 @@ def export(out: Path, extra: dict) -> None:
     print(f"exported state + dashboard data to {out}")
 
 
+def refresh_trends() -> dict:
+    """Refresh the read-only trend cache. Never publishes and never enables Pinterest posting."""
+    due = tracking("GET", "/trends/due", timeout=30)
+    if due.get("http_error"):
+        return {"ok": False, "error": due}
+    if not due.get("enabled", True):
+        return {"ok": True, "skipped": True, "reason": "disabled"}
+    if not due.get("due"):
+        return {
+            "ok": True,
+            "skipped": True,
+            "reason": "fresh",
+            "fetched_at": due.get("fetched_at"),
+            "age_hours": due.get("age_hours"),
+            "youtube_ok": due.get("youtube_ok"),
+            "pinterest_ok": due.get("pinterest_ok"),
+        }
+    status, run_data = Stack().run(TRENDS_REFRESH, timeout=300)
+    summary = node_json(run_data, "Summarize Refresh")
+    snapshot = tracking("GET", "/trends/snapshot", timeout=30)
+    return {
+        "ok": status == "success" and bool(summary.get("ok") or snapshot.get("youtube_ok") or snapshot.get("pinterest_ok")),
+        "status": status,
+        "summary": summary,
+        "fetched_at": snapshot.get("fetched_at"),
+        "youtube_ok": snapshot.get("youtube_ok"),
+        "pinterest_ok": snapshot.get("pinterest_ok"),
+        "google_trends": (snapshot.get("google_trends") or {}).get("status"),
+        "pinterest_posting_enabled": False,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -570,6 +604,8 @@ def main() -> int:
     e = sub.add_parser("export")
     e.add_argument("--out", required=True)
     e.add_argument("--reports", nargs="*", default=[])
+    t = sub.add_parser("refresh-trends")
+    t.add_argument("--report")
     args = parser.parse_args()
 
     if args.cmd == "export":
@@ -586,6 +622,8 @@ def main() -> int:
         result = publish()
     elif args.cmd == "youtube-backfill":
         result = youtube_backfill(args.max)
+    elif args.cmd == "refresh-trends":
+        result = refresh_trends()
     else:
         result = refill(args.max)
     if args.report:

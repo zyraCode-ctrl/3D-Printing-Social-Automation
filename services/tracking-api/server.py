@@ -39,7 +39,24 @@ LOGS_DIR = Path(os.environ.get("LOGS_DIR", str(ROOT / "logs")))
 HOST = os.environ.get("TRACKING_API_HOST", "0.0.0.0")
 PORT = int(os.environ.get("TRACKING_API_PORT", "8081"))
 SCHEDULE_PATH = Path(os.environ.get("SCHEDULE_PATH", str(CONFIG_PATH.parent / "schedule.json")))
+TRENDS_PATH = Path(os.environ.get("TRENDS_PATH", str(CONFIG_PATH.parent / "trends.json")))
 SCHEDULE_DEFAULTS: dict[str, Any] = {"publish_times": ["18:00", "22:00"], "timezone": "Asia/Kolkata", "buffer_days": 3, "start_date": None}
+TRENDS_DEFAULTS: dict[str, Any] = {
+    "enabled": True,
+    "refresh_hours": 12,
+    "markets": [
+        {"id": "US", "youtube_region": "US", "pinterest_region": "US"},
+        {"id": "CA", "youtube_region": "CA", "pinterest_region": "CA"},
+        {"id": "GB", "youtube_region": "GB", "pinterest_region": "GB+IE"},
+        {"id": "AU", "youtube_region": "AU", "pinterest_region": "AU+NZ"},
+    ],
+    "pinterest_interests": ["home_decor", "diy_and_crafts", "design"],
+    "pinterest_trend_type": "growing",
+    "pinterest_limit": 25,
+    "youtube_max_results": 15,
+    "youtube_category_id": "26",
+    "google_trends": {"status": "alpha_application_ready", "api": "invite_only"},
+}
 PUBLISH_TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 SLOT_KEY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$")
 MAX_PUBLISH_TIMES = 6
@@ -55,6 +72,7 @@ PREPARE_ERROR_BACKOFF_SECONDS = int(os.environ.get("PREPARE_ERROR_BACKOFF_SECOND
 STALE_CLAIM_SECONDS = int(os.environ.get("STALE_CLAIM_SECONDS", "7200"))
 DAILY_WORKFLOW_ID = "3dprDailyPub0001"
 PREPARER_WORKFLOW_ID = "3dprQueuePrep016"
+TRENDS_WORKFLOW_ID = "3dprTrendsRef019"
 GITHUB_API_URL = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
 GITHUB_SCHEDULE_FILE = "config/schedule.json"
 N8N_INTERNAL_URL = os.environ.get("N8N_INTERNAL_URL", "http://n8n:5678").rstrip("/")
@@ -1307,6 +1325,170 @@ def set_state(key: str, value: Any) -> None:
         conn.commit()
 
 
+def load_trends_config() -> dict[str, Any]:
+    data = dict(TRENDS_DEFAULTS)
+    if TRENDS_PATH.exists():
+        try:
+            loaded = json.loads(TRENDS_PATH.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            loaded = {}
+        if isinstance(loaded, dict):
+            data.update(loaded)
+    data["refresh_hours"] = max(1, min(int(data.get("refresh_hours") or 12), 48))
+    data["enabled"] = bool(data.get("enabled", True))
+    return data
+
+
+def _clip_text(value: Any, limit: int = 180) -> str | None:
+    text = redact(str(value or "")).strip()
+    return text[:limit] if text else None
+
+
+def sanitize_trend_snapshot(body: dict[str, Any]) -> dict[str, Any]:
+    """Keep a compact, secret-free trend cache for later copy generation."""
+    cfg = load_trends_config()
+    youtube_in = body.get("youtube") if isinstance(body.get("youtube"), dict) else {}
+    pinterest_in = body.get("pinterest") if isinstance(body.get("pinterest"), dict) else {}
+
+    def youtube_items(raw: Any) -> list[dict[str, Any]]:
+        items = raw if isinstance(raw, list) else []
+        out: list[dict[str, Any]] = []
+        for item in items[:25]:
+            if not isinstance(item, dict):
+                continue
+            title = _clip_text(item.get("title"), 120)
+            if not title:
+                continue
+            tags = item.get("tags") if isinstance(item.get("tags"), list) else []
+            out.append(
+                {
+                    "id": _clip_text(item.get("id"), 32),
+                    "title": title,
+                    "channel": _clip_text(item.get("channel"), 80),
+                    "tags": [_clip_text(tag, 40) for tag in tags[:8] if _clip_text(tag, 40)],
+                }
+            )
+        return out
+
+    def pinterest_items(raw: Any) -> list[dict[str, Any]]:
+        items = raw if isinstance(raw, list) else []
+        out: list[dict[str, Any]] = []
+        for item in items[:50]:
+            if not isinstance(item, dict):
+                continue
+            keyword = _clip_text(item.get("keyword"), 80)
+            if not keyword:
+                continue
+            out.append(
+                {
+                    "keyword": keyword,
+                    "pct_growth_wow": item.get("pct_growth_wow"),
+                    "pct_growth_mom": item.get("pct_growth_mom"),
+                    "pct_growth_yoy": item.get("pct_growth_yoy"),
+                }
+            )
+        return out
+
+    youtube_markets: dict[str, Any] = {}
+    for market, payload in (youtube_in.get("markets") or {}).items():
+        if not isinstance(payload, dict):
+            continue
+        youtube_markets[str(market)[:8]] = {
+            "ok": bool(payload.get("ok")),
+            "error": _clip_text(payload.get("error"), 240),
+            "most_popular": youtube_items(payload.get("most_popular")),
+            "niche_shorts": youtube_items(payload.get("niche_shorts")),
+        }
+    pinterest_markets: dict[str, Any] = {}
+    for market, payload in (pinterest_in.get("markets") or {}).items():
+        if not isinstance(payload, dict):
+            continue
+        pinterest_markets[str(market)[:8]] = {
+            "ok": bool(payload.get("ok")),
+            "error": _clip_text(payload.get("error"), 240),
+            "region": _clip_text(payload.get("region"), 24),
+            "trends": pinterest_items(payload.get("trends")),
+        }
+    google = cfg.get("google_trends") if isinstance(cfg.get("google_trends"), dict) else {}
+    snapshot = {
+        "ok": True,
+        "fetched_at": now_iso(),
+        "refresh_hours": cfg["refresh_hours"],
+        "google_trends": {
+            "status": google.get("status") or "alpha_application_ready",
+            "api": "invite_only",
+            "available": False,
+            "note": "Official Google Trends API is invite-only. YouTube and Pinterest snapshots refresh on the regular cache schedule.",
+        },
+        "youtube": {
+            "ok": bool(youtube_in.get("ok")),
+            "error": _clip_text(youtube_in.get("error"), 240),
+            "markets": youtube_markets,
+        },
+        "pinterest": {
+            "ok": bool(pinterest_in.get("ok")),
+            "error": _clip_text(pinterest_in.get("error"), 240),
+            "posting_enabled": False,
+            "markets": pinterest_markets,
+        },
+        "pinterest_posting_enabled": False,
+        "dry_run": runtime_config()["dry_run"],
+    }
+    snapshot["ok"] = bool(snapshot["youtube"]["ok"] or snapshot["pinterest"]["ok"])
+    return snapshot
+
+
+def save_trend_snapshot(body: dict[str, Any]) -> dict[str, Any]:
+    snapshot = sanitize_trend_snapshot(body if isinstance(body, dict) else {})
+    set_state("trends_snapshot", snapshot)
+    with connect() as conn:
+        log_event(
+            conn,
+            "info" if snapshot["ok"] else "error",
+            "trends_refresh",
+            "Trend snapshot saved" if snapshot["ok"] else "Trend snapshot saved with source errors",
+            details={
+                "youtube_ok": snapshot["youtube"]["ok"],
+                "pinterest_ok": snapshot["pinterest"]["ok"],
+                "google_trends": snapshot["google_trends"]["status"],
+            },
+        )
+        conn.commit()
+    return snapshot
+
+
+def trend_snapshot_status() -> dict[str, Any]:
+    cfg = load_trends_config()
+    snapshot = get_state("trends_snapshot") or {}
+    fetched_at = snapshot.get("fetched_at")
+    age_hours = None
+    due = True
+    if fetched_at:
+        try:
+            fetched = datetime.fromisoformat(str(fetched_at).replace("Z", "+00:00"))
+            if fetched.tzinfo is None:
+                fetched = fetched.replace(tzinfo=timezone.utc)
+            age_hours = (datetime.now(timezone.utc) - fetched.astimezone(timezone.utc)).total_seconds() / 3600
+            due = age_hours >= float(cfg["refresh_hours"])
+        except ValueError:
+            due = True
+    if not cfg.get("enabled", True):
+        due = False
+    return {
+        "ok": True,
+        "enabled": bool(cfg.get("enabled", True)),
+        "due": due,
+        "refresh_hours": cfg["refresh_hours"],
+        "age_hours": None if age_hours is None else round(age_hours, 2),
+        "fetched_at": fetched_at,
+        "youtube_ok": bool((snapshot.get("youtube") or {}).get("ok")),
+        "pinterest_ok": bool((snapshot.get("pinterest") or {}).get("ok")),
+        "google_trends": (snapshot.get("google_trends") or cfg.get("google_trends") or {}),
+        "snapshot": snapshot or None,
+        "config": cfg,
+    }
+
+
 def local_today() -> str:
     return schedule_now(load_schedule()).date().isoformat()
 
@@ -1968,6 +2150,7 @@ class Scheduler:
         self.slot_retry_after: dict[str, float] = {}
         self.last_prepare_trigger = 0.0
         self.last_sync_attempt = 0.0
+        self.last_trends_attempt = 0.0
 
     def run_forever(self) -> None:
         while True:
@@ -1988,6 +2171,7 @@ class Scheduler:
         if slot and time.time() >= self.slot_retry_after.get(slot, 0.0) and not N8N.running(DAILY_WORKFLOW_ID):
             self.fire_publish(schedule, slot)
         self.maybe_prepare(schedule)
+        self.maybe_refresh_trends()
         self.maybe_sync()
         set_state("scheduler_heartbeat", {"at": now_iso(), "ok": True})
 
@@ -2024,6 +2208,27 @@ class Scheduler:
         execution_id = N8N.run_workflow(PREPARER_WORKFLOW_ID)
         with connect() as conn:
             log_event(conn, "info", "queue_refill", f"Preparing content ({len(active)}/{schedule['queue_size']} ready)", details={"execution_id": execution_id})
+            conn.commit()
+
+    def maybe_refresh_trends(self) -> None:
+        status = trend_snapshot_status()
+        if not status["enabled"] or not status["due"]:
+            return
+        if N8N.running(TRENDS_WORKFLOW_ID) or N8N.running(DAILY_WORKFLOW_ID):
+            return
+        last_attempt = float(getattr(self, "last_trends_attempt", 0.0) or 0.0)
+        if time.time() - last_attempt < 900:
+            return
+        self.last_trends_attempt = time.time()
+        try:
+            execution_id = N8N.run_workflow(TRENDS_WORKFLOW_ID)
+        except Exception as exc:
+            with connect() as conn:
+                log_event(conn, "error", "trends_refresh_failed", f"Could not start trend refresh: {redact(exc)}")
+                conn.commit()
+            return
+        with connect() as conn:
+            log_event(conn, "info", "trends_refresh_started", "Regular trend snapshot refresh started", details={"execution_id": execution_id})
             conn.commit()
 
     def maybe_sync(self) -> None:
@@ -2079,6 +2284,7 @@ def dashboard_payload() -> dict[str, Any]:
         }
     heartbeat = get_state("scheduler_heartbeat") or {}
     scheduler_alive = bool(heartbeat.get("at")) and (datetime.now(timezone.utc) - datetime.fromisoformat(heartbeat["at"])).total_seconds() < SCHEDULER_TICK_SECONDS * 4
+    trends = trend_snapshot_status()
     return {
         "time": now_iso(),
         "schedule": schedule_status(),
@@ -2108,7 +2314,16 @@ def dashboard_payload() -> dict[str, Any]:
             "instagram_account_set": bool(str(cfg.get("instagram_business_account_id") or "").strip()),
             "pinterest_board_set": bool(str(cfg.get("pinterest_board_id") or "").strip()),
             "drive_folder_set": bool(str(cfg.get("google_drive_folder_id") or "").strip()),
+            "trends": {
+                "due": trends["due"],
+                "fetched_at": trends["fetched_at"],
+                "refresh_hours": trends["refresh_hours"],
+                "youtube_ok": trends["youtube_ok"],
+                "pinterest_ok": trends["pinterest_ok"],
+                "google_trends": (trends.get("google_trends") or {}).get("status"),
+            },
         },
+        "trends": trends,
         "products": products,
         "logs": logs,
         "n8n": n8n,
@@ -2165,6 +2380,12 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/config":
                 self._send(200, runtime_config())
                 return
+            if path == "/trends/config":
+                self._send(200, load_trends_config())
+                return
+            if path in {"/trends/snapshot", "/trends/due"}:
+                self._send(200, trend_snapshot_status())
+                return
             if path == "/status":
                 self._send(200, status_payload())
                 return
@@ -2216,6 +2437,10 @@ class Handler(BaseHTTPRequestHandler):
                             "pins:read",
                             "pins:write",
                         ],
+                        "trends_endpoint": "GET /v5/trends/keywords/{region}/top/{trend_type}",
+                        "trends_scope": "user_accounts:read",
+                        "trends_refresh_hours": load_trends_config()["refresh_hours"],
+                        "posting_enabled": False,
                         "n8n_credential_name": "Pinterest account",
                         "n8n_credential_type": "oAuth2Api",
                         "auth_url": "https://www.pinterest.com/oauth/",
@@ -2408,6 +2633,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/init":
                 init_db()
                 self._send(200, {"ok": True, "db": str(DB_PATH)})
+                return
+            if path == "/trends/snapshot":
+                self._send(200, save_trend_snapshot(body if isinstance(body, dict) else {}))
                 return
             if path == "/logs":
                 with connect() as conn:

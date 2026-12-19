@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "refresh_hours": 12,
+  "markets": [
+    {"id": "US", "youtube_region": "US", "pinterest_region": "US"},
+    {"id": "CA", "youtube_region": "CA", "pinterest_region": "CA"},
+    {"id": "GB", "youtube_region": "GB", "pinterest_region": "GB+IE"},
+    {"id": "AU", "youtube_region": "AU", "pinterest_region": "AU+NZ"}
+  ],
+  "pinterest_interests": ["home_decor", "diy_and_crafts", "design"],
+  "pinterest_trend_type": "growing",
+  "pinterest_limit": 25,
+  "youtube_max_results": 15,
+  "youtube_category_id": "26",
+  "google_trends": {
+    "status": "alpha_application_ready",
+    "api": "invite_only",
+    "form_url": "https://docs.google.com/forms/d/e/1FAIpQLSfiP3XUUWGr4CkYk1oJHpthCAcAw2kL0UaE6p7tq3ZoxFiLtA/viewform",
+    "docs_url": "https://developers.google.com/search/apis/trends"
+  }
+}

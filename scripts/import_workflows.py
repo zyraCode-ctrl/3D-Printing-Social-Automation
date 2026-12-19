@@ -396,6 +396,7 @@ def main() -> None:
         "16-queue-preparer.json",
         "17-publish-path-check.json",
         "18-youtube-backfill.json",
+        "19-trends-refresh.json",
         "01-daily-publisher.json",
         "02-admin-control.json",
     ]

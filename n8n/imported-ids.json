@@ -14,6 +14,8 @@
   "15 Live Facebook Reel Test": "3dprLiveFbReel015",
   "16 Content Queue Preparer": "3dprQueuePrep016",
   "17 Publish Path Check": "3dprPathCheck017",
+  "18 YouTube Pending Backfill": "3dprYtBackfill018",
+  "19 Trends Refresh": "3dprTrendsRef019",
   "01 Daily Publisher": "3dprDailyPub0001",
   "02 Admin Control": "3dprAdminCtl0002"
 }
