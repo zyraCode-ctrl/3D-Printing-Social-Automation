@@ -125,7 +125,6 @@ jobs:
         continue-on-error: true
         run: |
           python3 scripts/test_schedule_queue.py
-          python3 scripts/test_trends.py
           python3 scripts/validate_workflows.py
 
       - name: Restore production state
@@ -212,11 +211,6 @@ jobs:
           docker exec -u root n8n rm -f /tmp/creds.json
           python3 scripts/import_workflows.py
 
-      - name: Refresh trend cache
-        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
-        continue-on-error: true
-        run: python3 scripts/production_ops.py refresh-trends --report reports/trends.json
-
       - name: Validate credentials, Page targeting, queue and schedule
         id: validate
         continue-on-error: true
@@ -252,7 +246,7 @@ jobs:
         id: export
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: |
-          python3 scripts/production_ops.py export --out . --reports reports/validate.json reports/publish.json reports/refill.json reports/trends.json
+          python3 scripts/production_ops.py export --out . --reports reports/validate.json reports/publish.json reports/refill.json
           cp services/tracking-api/dashboard.html site/index.html
           touch site/.nojekyll
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"

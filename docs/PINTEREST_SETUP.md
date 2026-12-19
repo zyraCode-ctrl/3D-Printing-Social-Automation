@@ -49,7 +49,7 @@ Keep `DRY_RUN=true`. Do not create Pins.
 
 Pinterest posting stays off (`disabled_platforms` includes `pinterest`). Trends reads do not create Pins.
 
-Production already has a connected **Pinterest account** OAuth credential with `user_accounts:read`. After this branch is deployed, each production run refreshes the trend cache when it is older than 12 hours.
+Production already has a connected **Pinterest account** OAuth credential with `user_accounts:read`. After this branch is deployed, each production validate/publish/refill run refreshes the trend cache when it is older than 12 hours.
 
 Local n8n still needs **Connect my account** if that machine has an empty Pinterest credential. Paste App ID/Secret only into n8n, never into chat.
 

@@ -616,6 +616,12 @@ def main() -> int:
                 extra[p.stem] = json.loads(p.read_text(encoding="utf-8"))
         export(Path(args.out), extra)
         return 0
+    if args.cmd in {"validate", "publish", "refill"}:
+        try:
+            trends = refresh_trends()
+            print(json.dumps({"trends_refresh": {k: trends.get(k) for k in ("ok", "skipped", "reason", "youtube_ok", "pinterest_ok", "fetched_at")}}, default=str))
+        except Exception as exc:
+            print(json.dumps({"trends_refresh": {"ok": False, "error": redact(str(exc))[:240]}}))
     if args.cmd == "validate":
         result = validate(args.strict, None if args.expect_live is None else args.expect_live == "true", args.preflight, args.deep)
     elif args.cmd == "publish":
