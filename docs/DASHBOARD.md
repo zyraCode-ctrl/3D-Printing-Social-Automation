@@ -7,15 +7,18 @@ The same page runs in two places:
 
 ## What it shows
 
-- **Status**: a prominent **DRY RUN / LIVE** bar (the Facebook Page ID posts go to), validation result, buffer and system health. Live mode can only be changed with the `PRODUCTION_LIVE` repository variable, never from the page.
+The overview page shows only publishing status:
+
+- Posts published today
+- Scheduled, pending, and failed totals
+- Instagram, Facebook, and YouTube status
+- Today's posting times and status
+- Upcoming scheduled posts
+- A daily and weekly post summary
+
+**Advanced Settings** (`#advanced`) keeps schedule editing, Connect YouTube, AI provider, executions, workflow runs, retries, configuration, products, and logs. Live mode can only be changed with the `PRODUCTION_LIVE` repository variable, never from the page.
+
 - **Connect YouTube**: opens `http://localhost:8081/dashboard/youtube-connect`, which finds the current **YouTube account** credential in local n8n and opens that page. Docker, n8n, and the local dashboard must be running on this PC. After reconnecting, the credential still has to be synced into production state.
-- **Totals**: products, published, queue fill (x/8, minimum 6), platform successes / failures / skips.
-- **Today's posts**: both slots with state (scheduled, publishing, published, partial, failed, missed), platform statuses, post IDs, attempts, timestamps and errors.
-- **Next scheduled posts**: the next 6+ slots and the product whose content is ready for each.
-- **Rolling queue**: the products with content already generated, in publishing order.
-- **Per platform**: Instagram, Facebook Page, Pinterest, YouTube Shorts — success/failed/skipped counts and the latest post link.
-- **Executions**: last/next run, AI provider used, retries and errors in the last 24 h.
-- **Workflow runs** with a step-by-step detail panel, the **Products** table (status and platform post IDs per product), and **Recent activity**.
 
 The page refreshes every 10 seconds. Tokens that appear in logs are redacted before they reach the browser.
 

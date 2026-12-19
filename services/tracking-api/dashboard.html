@@ -6,161 +6,177 @@
   <title>Zyra Studio · Social Automation</title>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #0d1117; --panel: #151b23; --panel2: #1b2330; --line: #283241; --text: #e6edf3; --muted: #8b98a8;
-      --green: #3fb950; --red: #f85149; --amber: #d29922; --blue: #58a6ff; --purple: #bc8cff; --orange: #f0883e; --gray: #6e7681;
-      --radius: 12px;
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --panel2: #f7f8fa;
+      --line: #e4e8ee;
+      --text: #14202b;
+      --muted: #5d6b7a;
+      --green: #1f8a4c;
+      --red: #c9372c;
+      --amber: #b26a00;
+      --blue: #1d4ed8;
+      --purple: #6d28d9;
+      --orange: #c2410c;
+      --gray: #6b7280;
+      --radius: 16px;
       font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.45; }
     a { color: var(--blue); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    a.yt-connect { display: inline-flex; align-items: center; gap: 6px; background: #c4302b; border: 1px solid #c4302b; color: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 650; font-size: 13px; text-decoration: none; }
-    a.yt-connect:hover { background: #e03c36; text-decoration: none; color: #fff; }
-    h2 { font-size: 14px; margin: 0; font-weight: 600; letter-spacing: .01em; }
+    h1, h2, h3 { margin: 0; }
     .muted { color: var(--muted); }
     .small { font-size: 12px; }
     .mono { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: 12.5px; }
 
-    header { position: sticky; top: 0; z-index: 10; background: #0b0f14f2; backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-    .bar-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 22px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; }
-    .brand .logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #58a6ff, #bc8cff); display: grid; place-items: center; font-weight: 800; color: #0d1117; }
+    header { position: sticky; top: 0; z-index: 10; background: #fffffff2; backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+    .bar-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 22px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
+    .brand .logo { width: 30px; height: 30px; border-radius: 9px; background: #14202b; color: #fff; display: grid; place-items: center; font-weight: 800; }
     .spacer { flex: 1; }
-    .mode { display: flex; align-items: center; gap: 10px; padding: 10px 22px; font-weight: 600; border-top: 1px solid var(--line); }
-    .mode.dry { background: #2a2210; color: #f2cc60; }
-    .mode.live { background: #3b1414; color: #ffb3ad; }
-    .mode .big { font-size: 15px; letter-spacing: .02em; }
-    .mode .sub { font-weight: 400; opacity: .85; }
-    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
-    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--panel2); white-space: nowrap; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray); display: inline-block; flex: none; }
-    .ok .dot { background: var(--green); } .bad .dot { background: var(--red); } .warn .dot { background: var(--amber); }
-    button, select, input[type=search], input[type=time] { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav a, button, select, input[type=search], input[type=time], input[type=password] {
+      background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 13px;
+    }
+    .nav a { text-decoration: none; font-weight: 600; }
+    .nav a.active { background: #14202b; color: #fff; border-color: #14202b; }
     button { cursor: pointer; }
-    button:hover:not(:disabled) { border-color: var(--blue); }
-    button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; font-weight: 600; }
-    button.primary:hover:not(:disabled) { background: #388bfd; }
+    button.primary { background: #1d4ed8; border-color: #1d4ed8; color: #fff; font-weight: 600; }
     button:disabled { opacity: .55; cursor: default; }
     label.toggle { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+    .mode { display: flex; align-items: center; gap: 10px; padding: 8px 22px 12px; font-weight: 600; }
+    .mode.dry { color: #8a5a00; }
+    .mode.live { color: #9f1239; }
+    .mode .sub { font-weight: 400; color: var(--muted); }
 
-    main { padding: 18px 22px 48px; display: grid; gap: 18px; max-width: 1600px; margin: 0 auto; }
+    main { padding: 20px 22px 48px; display: grid; gap: 18px; max-width: 1120px; margin: 0 auto; }
+    main.advanced { max-width: 1600px; }
     .grid { display: grid; gap: 14px; }
-    .kpis { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
-    .row3 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-    .row2 { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-    @media (max-width: 1100px) { .row2 { grid-template-columns: 1fr; } }
-    .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
-    .card .k { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
-    .card .v { font-size: 28px; font-weight: 700; margin-top: 4px; }
-    .card .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
-    .card h3 { margin: 0 0 10px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .hero { font-size: 20px; font-weight: 700; }
-    .kv-list { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin-top: 8px; font-size: 13px; }
-    .kv-list > div:nth-child(odd) { color: var(--muted); }
+    .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .platforms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .split { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
+    .week { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    @media (max-width: 900px) {
+      .kpis, .platforms, .split, .week { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      main, .bar-top, .mode { padding-left: 14px; padding-right: 14px; }
+      .kpis, .platforms, .split, .week { grid-template-columns: 1fr; }
+    }
 
-    .queue { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .slot { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--panel2); position: relative; }
-    .slot.head { border-color: #1f6feb; box-shadow: 0 0 0 1px #1f6feb55 inset; }
-    .slot.empty { border-style: dashed; background: transparent; color: var(--muted); display: grid; place-items: center; min-height: 104px; text-align: center; }
-    .slot .pos { position: absolute; top: 10px; right: 12px; font-size: 11px; color: var(--muted); font-weight: 600; }
-    .slot .pid { font-size: 18px; font-weight: 700; }
+    .card, section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+    .card { padding: 16px 18px; min-width: 0; }
+    .card .k, .card h3, section.panel > .head h2 { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+    .card .v { font-size: 34px; font-weight: 750; margin-top: 6px; letter-spacing: -.03em; }
+    .card .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .card h3 { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    section.panel { overflow: hidden; min-width: 0; }
+    section.panel > .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel2); }
+    .pad { padding: 16px; }
 
-    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--panel2); border: 1px solid var(--line); white-space: nowrap; }
+    .slot-list, .up-list { display: grid; gap: 10px; }
+    .slot-row, .up-row { display: grid; grid-template-columns: 92px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .slot-row:last-child, .up-row:last-child { border-bottom: 0; }
+    .when { font-size: 18px; font-weight: 750; }
+    .daybar { height: 8px; background: #edf1f5; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+    .daybar span { display: block; height: 100%; background: #1d4ed8; }
+    .statline { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .statline b { color: var(--text); }
+
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--panel2); border: 1px solid var(--line); white-space: nowrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray); display: inline-block; flex: none; }
     .s-success, .s-published, .s-done { color: var(--green); } .s-success .dot, .s-published .dot, .s-done .dot { background: var(--green); }
-    .s-error, .s-failed, .s-crashed { color: var(--red); } .s-error .dot, .s-failed .dot, .s-crashed .dot { background: var(--red); }
-    .s-running, .s-processing, .s-waiting, .s-new, .s-publishing { color: var(--blue); } .s-running .dot, .s-processing .dot, .s-waiting .dot, .s-new .dot, .s-publishing .dot { background: var(--blue); animation: pulse 1.2s infinite; }
+    .s-error, .s-failed, .s-crashed, .s-missed { color: var(--red); } .s-error .dot, .s-failed .dot, .s-crashed .dot, .s-missed .dot { background: var(--red); }
+    .s-running, .s-processing, .s-waiting, .s-new, .s-publishing { color: var(--blue); } .s-running .dot, .s-processing .dot, .s-waiting .dot, .s-new .dot, .s-publishing .dot { background: var(--blue); }
     .s-previewed, .s-prepared { color: var(--purple); } .s-previewed .dot, .s-prepared .dot { background: var(--purple); }
-    .s-pending { color: var(--amber); } .s-pending .dot { background: var(--amber); }
+    .s-pending, .s-planned { color: var(--amber); } .s-pending .dot, .s-planned .dot { background: var(--amber); }
     .s-partial { color: var(--orange); } .s-partial .dot { background: var(--orange); }
     .s-skipped, .s-canceled { color: var(--gray); } .s-skipped .dot, .s-canceled .dot { background: var(--gray); }
-    @keyframes pulse { 50% { opacity: .35; } }
 
-    .platforms { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
-    .pbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--panel2); margin: 8px 0; }
-    .pbar span { display: block; height: 100%; }
-    .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
-    .legend b { color: var(--text); }
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: var(--panel2); }
+    .ok .dot { background: var(--green); } .bad .dot { background: var(--red); } .warn .dot { background: var(--amber); }
+    .banner { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); }
+    .banner.warn { border-color: #f0d7a2; background: #fff8ea; color: #8a5a00; }
+    .banner.err { border-color: #f0c2be; background: #fff1f0; color: #9f1239; }
+    a.yt-connect { display: inline-flex; align-items: center; background: #c4302b; border: 1px solid #c4302b; color: #fff; border-radius: 8px; padding: 6px 12px; font-weight: 650; font-size: 13px; text-decoration: none; }
 
-    section.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; min-width: 0; }
-    section.panel > .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel2); }
+    .row2 { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+    .row3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    @media (max-width: 1100px) { .row2 { grid-template-columns: 1fr; } }
+    .kv-list { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; font-size: 13px; }
+    .kv-list > div:nth-child(odd) { color: var(--muted); }
     .scroll { max-height: 520px; overflow: auto; }
     table { width: 100%; border-collapse: collapse; }
+    #advancedPage table { min-width: 720px; }
     th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
-    th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; font-size: 12px; z-index: 1; white-space: nowrap; }
+    th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; font-size: 12px; }
     tr.clickable { cursor: pointer; }
-    tr.clickable:hover td { background: #1c2430; }
-    tr.selected td { background: #182a40 !important; }
-    .postid { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
+    .postid { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .empty { padding: 24px; text-align: center; color: var(--muted); }
+    .err { color: var(--red); font-size: 12px; margin-top: 3px; white-space: pre-wrap; word-break: break-word; }
+    .log-lvl-error { color: var(--red); } .log-lvl-warn, .log-lvl-warning { color: var(--amber); }
+    .sched { display: grid; gap: 10px; }
+    .times, .picker { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .trow { display: flex; align-items: center; gap: 4px; }
+    .note { font-size: 12px; color: var(--muted); }
+    .note.warn { color: var(--amber); } .note.ok { color: var(--green); } .note.err { color: var(--red); }
+    .queue { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .slot { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--panel2); }
     .steps { padding: 6px 0; }
     .step { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; padding: 7px 14px; border-bottom: 1px dashed var(--line); }
-    .step:last-child { border-bottom: 0; }
-    .step .name { font-weight: 600; }
-    .step .meta { color: var(--muted); font-size: 12px; text-align: right; white-space: nowrap; }
-    .err { color: var(--red); font-size: 12px; margin-top: 3px; white-space: pre-wrap; word-break: break-word; }
-    .kv { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-    .kv span { font-size: 11.5px; background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .kv span b { color: var(--text); font-weight: 500; }
-    .empty { padding: 24px; text-align: center; color: var(--muted); }
-    .banner { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); }
-    .banner.warn { border-color: #6b4f16; background: #2a2210; color: #f2cc60; }
-    .banner.err { border-color: #6e2a28; background: #2a1414; color: #ffa198; }
-    .banner.info { border-color: #1f3f66; background: #0f1d2e; color: #9ecbff; }
-    .log-lvl-error { color: var(--red); } .log-lvl-warn, .log-lvl-warning { color: var(--amber); } .log-lvl-info { color: var(--blue); }
-    details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
-    details pre { white-space: pre-wrap; word-break: break-word; margin: 4px 0 0; color: var(--muted); font-size: 11.5px; max-height: 220px; overflow: auto; }
-
-    .sched { display: grid; gap: 10px; }
-    .sched .picker { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .sched input[type=time] { font-size: 20px; padding: 6px 10px; color-scheme: dark; }
-    .times { display: flex; gap: 8px; flex-wrap: wrap; }
-    .trow { display: flex; align-items: center; gap: 4px; }
-    .trow button { padding: 4px 8px; }
-    input[type=password] { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; min-width: 260px; }
-    .posts { display: grid; gap: 8px; margin-top: 4px; }
-    .post { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel2); }
-    .post .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .post .when { font-weight: 700; font-size: 15px; }
-    .plist { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin-top: 6px; font-size: 12.5px; }
-    .plist > div:nth-child(odd) { color: var(--muted); }
-    .upnext { width: 100%; border-collapse: collapse; margin-top: 4px; }
-    .upnext td { padding: 6px 4px; border-bottom: 1px dashed var(--line); font-size: 13px; }
-    .upnext tr:last-child td { border-bottom: 0; }
-    .s-missed { color: var(--red); } .s-missed .dot { background: var(--red); }
-    .s-planned { color: var(--amber); } .s-planned .dot { background: var(--amber); }
-    .note { font-size: 12px; color: var(--muted); }
-    .note.warn { color: var(--amber); }
-    .note.ok { color: var(--green); }
-    .note.err { color: var(--red); }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <header>
     <div class="bar-top">
-      <div class="brand"><div class="logo">Z</div>Zyra Studio · Social Automation</div>
-      <div class="pills" id="systemPills"></div>
+      <div class="brand"><div class="logo">Z</div>Zyra Studio</div>
+      <nav class="nav">
+        <a href="#overview" id="navOverview" class="active">Overview</a>
+        <a href="#advanced" id="navAdvanced">Advanced Settings</a>
+      </nav>
       <span class="spacer"></span>
       <span id="updated" class="muted small">loading…</span>
       <label class="toggle"><input type="checkbox" id="auto" checked /> auto-refresh</label>
       <button id="refresh">Refresh</button>
-      <a class="yt-connect" id="youtubeConnect" href="http://localhost:8081/dashboard/youtube-connect" target="_blank" rel="noopener">Connect YouTube</a>
-      <a class="pill" id="n8nLink" href="http://localhost:5678" target="_blank" rel="noopener">n8n ↗</a>
     </div>
     <div id="modeBar" class="mode dry"><span class="big">…</span></div>
   </header>
 
-  <main>
+  <main id="overviewPage">
+    <div id="homeBanners" class="grid"></div>
+    <div class="grid kpis" id="homeKpis"></div>
+    <div class="grid platforms" id="homePlatforms"></div>
+    <div class="grid split">
+      <section class="panel">
+        <div class="head"><h2>Today's posting schedule</h2><span class="spacer"></span><span class="muted small" id="todayLabel"></span></div>
+        <div class="pad slot-list" id="homeToday"></div>
+      </section>
+      <section class="panel">
+        <div class="head"><h2>Upcoming scheduled posts</h2></div>
+        <div class="pad up-list" id="homeUpcoming"></div>
+      </section>
+    </div>
+    <section class="panel">
+      <div class="head"><h2>Daily and weekly summary</h2></div>
+      <div class="pad">
+        <div class="grid week" id="homeWeek"></div>
+        <div class="statline" id="homeWeekTotals"></div>
+      </div>
+    </section>
+  </main>
+
+  <main id="advancedPage" class="advanced" hidden>
+    <div class="pills" id="systemPills"></div>
     <div id="banners" class="grid"></div>
-
     <div class="grid kpis" id="kpis"></div>
-
-    <div class="grid row3">
-      <div class="card" id="todayCard"><h3>Today's posts</h3><div class="muted">…</div></div>
-      <div class="card" id="nextCard"><h3>Next scheduled posts</h3><div class="muted">…</div></div>
-      <div class="card sched" id="scheduleCard">
-        <h3>Schedule settings <span class="muted small" style="text-transform:none;letter-spacing:0" id="tzLabel"></span></h3>
+    <section class="panel sched" id="scheduleCard">
+      <div class="head"><h2>Schedule settings</h2><span class="muted small" id="tzLabel"></span></div>
+      <div class="pad">
         <template id="timeRowTpl"><div class="trow"><input type="time" step="60" aria-label="Daily publishing time" /><button class="rm" title="Remove this time">✕</button></div></template>
         <div class="times" id="timeList"></div>
         <div class="picker">
@@ -172,28 +188,25 @@
           <label class="toggle"><input type="checkbox" id="rememberToken" /> remember on this device</label>
         </div>
         <div class="note" id="timeHint"></div>
-        <div class="kv-list" id="scheduleFacts"></div>
+        <div class="kv-list" id="scheduleFacts" style="margin-top:12px"></div>
+        <div style="margin-top:12px"><a class="yt-connect" id="youtubeConnect" href="http://localhost:8081/dashboard/youtube-connect" target="_blank" rel="noopener">Connect YouTube</a>
+        <a class="pill" id="n8nLink" href="http://localhost:5678" target="_blank" rel="noopener">n8n ↗</a></div>
       </div>
-    </div>
-
-    <section class="panel">
-      <div class="head">
-        <h2>Rolling content queue</h2>
-        <span class="muted small" id="queueSummary"></span>
-        <span class="spacer"></span>
-        <span class="muted small">One AI call per product prepares every platform's content ahead; one product publishes per scheduled time, in Product ID order.</span>
-      </div>
-      <div style="padding:14px"><div class="queue" id="queue"></div></div>
     </section>
-
-    <div class="grid platforms" id="platforms"></div>
-
     <div class="grid row3">
+      <div class="card" id="todayCard"><h3>Today's posts</h3></div>
+      <div class="card" id="nextCard"><h3>Next scheduled posts</h3></div>
       <div class="card" id="execCard"><h3>Executions</h3></div>
+    </div>
+    <section class="panel">
+      <div class="head"><h2>Rolling content queue</h2><span class="muted small" id="queueSummary"></span></div>
+      <div class="pad"><div class="queue" id="queue"></div></div>
+    </section>
+    <div class="grid platforms" id="platforms"></div>
+    <div class="grid row3">
       <div class="card" id="aiCard"><h3>AI provider</h3></div>
       <div class="card" id="healthCard"><h3>Retries &amp; errors</h3></div>
     </div>
-
     <div class="grid row2">
       <section class="panel">
         <div class="head">
@@ -214,15 +227,10 @@
         </div>
       </section>
       <section class="panel">
-        <div class="head">
-          <h2 id="detailTitle">Run details</h2>
-          <span class="spacer"></span>
-          <a id="detailLink" class="small" target="_blank" rel="noopener" style="display:none">Open in n8n ↗</a>
-        </div>
+        <div class="head"><h2 id="detailTitle">Run details</h2><span class="spacer"></span><a id="detailLink" class="small" target="_blank" rel="noopener" style="display:none">Open in n8n ↗</a></div>
         <div class="scroll" id="detail"><div class="empty">Click a run to see every step it executed.</div></div>
       </section>
     </div>
-
     <section class="panel">
       <div class="head">
         <h2>Products</h2>
@@ -241,7 +249,6 @@
         </table>
       </div>
     </section>
-
     <div class="grid row2">
       <section class="panel">
         <div class="head">
@@ -270,7 +277,7 @@
         </section>
         <section class="panel">
           <div class="head"><h2>Configuration (read-only)</h2></div>
-          <div class="kv-list" id="config" style="padding:12px 14px"></div>
+          <div class="kv-list pad" id="config"></div>
         </section>
       </div>
     </div>
@@ -278,10 +285,9 @@
 
   <script>
     const PLATFORMS = [['instagram', 'Instagram'], ['facebook', 'Facebook Page'], ['pinterest', 'Pinterest'], ['youtube', 'YouTube Shorts']];
+    const HOME_PLATFORMS = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['youtube', 'YouTube']];
     const STATUS_COLORS = { published: 'var(--green)', previewed: 'var(--purple)', processing: 'var(--blue)', pending: 'var(--amber)', partial: 'var(--orange)', failed: 'var(--red)', skipped: 'var(--gray)' };
     const ACTIVE_RUN = ['running', 'waiting', 'new'];
-    // Served by the local tracking-api at /dashboard, or as a static GitHub Pages site fed by data.json
-    // (written by .github/workflows/production.yml after every production run).
     const STATIC = !location.pathname.startsWith('/dashboard');
     const REPO = STATIC ? { owner: location.hostname.split('.')[0], name: location.pathname.split('/').filter(Boolean)[0] || '' } : null;
     const TOKEN_KEY = 'zyraScheduleToken';
@@ -296,11 +302,9 @@
         time: now.toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false }),
       };
     }
-
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const chip = (status, label) => `<span class="chip s-${esc(status || 'unknown')}"><span class="dot"></span>${esc(label ?? status ?? '—')}</span>`;
     const pill = (ok, label, warn = false) => `<span class="pill ${ok ? 'ok' : warn ? 'warn' : 'bad'}"><span class="dot"></span>${esc(label)}</span>`;
-
     function tzFmt(value, tz, opts) {
       if (!value) return '—';
       const d = new Date(value);
@@ -343,6 +347,122 @@
       return body;
     }
     const product = (id) => (state.data?.products || []).find((p) => p.product_id === id);
+    function dayKey(value, tz) {
+      if (!value) return '';
+      const d = new Date(value);
+      if (isNaN(d)) return String(value).slice(0, 10);
+      return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    }
+    function addDays(isoDate, days) {
+      const d = new Date(`${isoDate}T12:00:00`);
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
+    }
+    function logsCoverDay(d, day) {
+      const logs = d.logs || [];
+      if (!logs.length) return false;
+      const oldest = logs[logs.length - 1];
+      return dayKey(oldest.ts, d.schedule.timezone) < day;
+    }
+    function platformPublishesOn(d, day) {
+      const tz = d.schedule.timezone;
+      const seen = new Set();
+      const out = [];
+      (d.logs || []).forEach((log) => {
+        if (log.event !== 'platform_result' || dayKey(log.ts, tz) !== day) return;
+        if (!HOME_PLATFORMS.some(([key]) => key === log.platform)) return;
+        if (!/->\s*published\b/i.test(log.message || '')) return;
+        const key = `${log.product_id}:${log.platform}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ product_id: log.product_id, platform: log.platform, at: log.ts });
+      });
+      if (logsCoverDay(d, day) || out.length) return out;
+      (d.products || []).forEach((p) => {
+        HOME_PLATFORMS.forEach(([plat]) => {
+          if (p[`${plat}_status`] !== 'published' || dayKey(p.published_at, tz) !== day) return;
+          const key = `${p.product_id}:${plat}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          out.push({ product_id: p.product_id, platform: plat, at: p.published_at });
+        });
+      });
+      return out;
+    }
+    function showPage() {
+      const advanced = location.hash === '#advanced';
+      $('overviewPage').hidden = advanced;
+      $('advancedPage').hidden = !advanced;
+      $('navOverview').classList.toggle('active', !advanced);
+      $('navAdvanced').classList.toggle('active', advanced);
+      document.querySelector('main#overviewPage').classList.toggle('advanced', false);
+    }
+
+    function renderOverview(d) {
+      const sch = d.schedule, tz = sch.timezone, today = (sch.now_local || '').slice(0, 10);
+      const publishedToday = platformPublishesOn(d, today);
+      const todaySlots = d.queue.today_posts || [];
+      const scheduled = todaySlots.filter((t) => ['planned', 'publishing'].includes(t.state)).length
+        + (sch.upcoming || []).filter((s) => !String(s.slot || '').startsWith(today)).length;
+      const failedProducts = (d.products || []).filter((p) => p.overall_status === 'failed' || HOME_PLATFORMS.some(([k]) => p[`${k}_status`] === 'failed'));
+      const failed = failedProducts.length;
+      const failedIds = new Set(failedProducts.map((p) => p.product_id));
+      const pending = (d.products || []).filter((p) => !['published', 'skipped'].includes(p.overall_status) && !failedIds.has(p.product_id)).length;
+      $('homeKpis').innerHTML = [
+        ['Published today', publishedToday.length, 'Instagram, Facebook, and YouTube posts'],
+        ['Scheduled', scheduled, 'remaining today and upcoming slots'],
+        ['Pending', pending, 'waiting to finish, with no failed platform'],
+        ['Failed', failed, failed ? 'needs attention on at least one platform' : 'no failed platform posts'],
+      ].map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${s}</div></div>`).join('');
+
+      $('homePlatforms').innerHTML = HOME_PLATFORMS.map(([key, label]) => {
+        const counts = { published: 0, pending: 0, failed: 0, skipped: 0 };
+        (d.products || []).forEach((p) => {
+          const status = p[`${key}_status`] || 'pending';
+          if (status === 'published') counts.published++;
+          else if (status === 'failed') counts.failed++;
+          else if (status === 'skipped') counts.skipped++;
+          else counts.pending++;
+        });
+        const latest = (d.products || []).filter((p) => p[`${key}_status`] === 'published').sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))[0];
+        const todayCount = publishedToday.filter((x) => x.platform === key).length;
+        return `<div class="card">
+          <h3>${label}<span>${todayCount} today</span></h3>
+          <div class="v">${counts.published}</div>
+          <div class="sub">published in total</div>
+          <div class="statline"><span><b>${counts.pending}</b> pending</span><span><b>${counts.failed}</b> failed</span><span><b>${counts.skipped}</b> skipped</span></div>
+          <div class="sub">${latest ? `Latest: Product ${latest.product_id}` : 'Nothing published yet'}</div>
+        </div>`;
+      }).join('');
+
+      $('todayLabel').textContent = today;
+      $('homeToday').innerHTML = todaySlots.length ? todaySlots.map((t) => {
+        const pid = t.product && t.product.product_id;
+        const p = pid ? product(pid) || t.product : {};
+        const status = t.state === 'done' ? (p.overall_status || 'done') : t.state;
+        const label = { planned: 'scheduled', missed: 'missed', skipped: 'skipped', publishing: 'publishing now', done: 'posted' }[t.state] || status;
+        const platforms = pid ? HOME_PLATFORMS.map(([k, name]) => `${name}: ${esc(p[`${k}_status`] || 'pending')}`).join(' · ') : 'Waiting for content';
+        return `<div class="slot-row"><div class="when">${esc(to12h(hhmmOf(t.slot)))}</div><div><b>${pid ? `Product ${pid}` : 'No product yet'}</b><div class="small muted">${esc(platforms)}</div></div>${chip(status, label)}</div>`;
+      }).join('') : '<div class="empty">No posts scheduled today.</div>';
+
+      const upcoming = (d.queue.planned || []).filter((p) => !String(p.slot || '').startsWith(today)).slice(0, 8);
+      $('homeUpcoming').innerHTML = upcoming.length ? upcoming.map((p) => `<div class="up-row"><div class="when">${esc(to12h(hhmmOf(p.slot)))}</div><div><b>${fmtSlot(p.at)}</b><div class="small muted">${p.product ? `Product ${p.product.product_id}` : 'Content being prepared'}</div></div>${chip(p.product ? 'prepared' : 'pending', p.product ? 'ready' : 'waiting')}</div>`).join('') : '<div class="empty">No upcoming posts.</div>';
+
+      const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+      const weekCounts = days.map((day) => platformPublishesOn(d, day).length);
+      const max = Math.max(1, ...weekCounts);
+      $('homeWeek').innerHTML = days.map((day, i) => `<div class="card"><div class="k">${esc(day.slice(5))}</div><div class="v" style="font-size:24px">${weekCounts[i]}</div><div class="daybar"><span style="width:${(weekCounts[i] / max) * 100}%"></span></div></div>`).join('');
+      const weekTotal = weekCounts.reduce((a, b) => a + b, 0);
+      const todayByPlatform = HOME_PLATFORMS.map(([key, label]) => `${label} ${publishedToday.filter((x) => x.platform === key).length}`).join(' · ');
+      $('homeWeekTotals').innerHTML = `<span><b>${publishedToday.length}</b> posts today${publishedToday.length ? ` (${esc(todayByPlatform)})` : ''}</span><span><b>${weekTotal}</b> posts in the last 7 days</span><span><b>${todaySlots.filter((t) => t.state === 'done').length}</b> of ${todaySlots.length} time slots completed today</span>`;
+
+      const banners = [];
+      if (d.config.dry_run) banners.push('<div class="banner warn">Preview mode is on. The schedule is tracked, and live posting stays paused.</div>');
+      const youtubeBroken = (d.products || []).some((p) => p.youtube_status === 'failed' && /reconnect/i.test(String(p.error_message || '')));
+      if (youtubeBroken) banners.push('<div class="banner warn">YouTube needs to be reconnected. Open Advanced Settings to use Connect YouTube.</div>');
+      $('homeBanners').innerHTML = banners.join('');
+      $('homeBanners').style.display = banners.length ? 'grid' : 'none';
+    }
 
     function renderHeader(d) {
       const s = d.system, sch = d.schedule, gh = sch.github_sync, prod = d.production || {};
@@ -366,11 +486,10 @@
         ].join('');
       }
       const live = !d.config.dry_run;
-      const page = d.config.facebook_page_id ? ` Facebook posts go only to Page ${esc(d.config.facebook_page_id)}.` : '';
       $('modeBar').className = `mode ${live ? 'live' : 'dry'}`;
       $('modeBar').innerHTML = live
-        ? `<span class="dot" style="background:var(--red)"></span><span class="big">LIVE</span><span class="sub">— publishes daily at ${esc(times)} ${esc(sch.timezone)} to Instagram, the Facebook Page, Pinterest and YouTube Shorts.${page}</span>`
-        : `<span class="dot" style="background:var(--amber)"></span><span class="big">DRY RUN</span><span class="sub">— content is generated and tracked, but nothing is published. ${STATIC ? 'Production goes live when the repository variable PRODUCTION_LIVE is true.' : 'Local runs stay in DRY_RUN; live publishing runs on GitHub Actions.'}</span>`;
+        ? `<span class="big">LIVE</span><span class="sub">Posts go out at ${esc(times)} ${esc(sch.timezone)}.</span>`
+        : `<span class="big">DRY RUN</span><span class="sub">Content is prepared and tracked. Nothing is published from this view.</span>`;
       $('updated').textContent = STATIC ? `data from ${fmtTime(prod.generated_at || d.time)} (${ago(prod.generated_at || d.time)})` : `updated ${new Date().toLocaleTimeString()}`;
     }
 
@@ -378,15 +497,12 @@
       const out = [];
       const v = (d.production || {}).validate;
       if (STATIC && v && !v.ok) out.push(`<div class="banner err">Latest validation failed — publishing is blocked until it passes: ${esc(v.checks.filter((c) => !c.ok && c.blocking).map((c) => c.check).join('; '))}</div>`);
-      if (!d.queue.buffer_ok) out.push(`<div class="banner warn">Content buffer is below the ${d.queue.min_buffer}-post minimum (${d.queue.ready} ready). It refills automatically every hour.</div>`);
+      if (!d.queue.buffer_ok) out.push(`<div class="banner warn">Content buffer is below the ${d.queue.min_buffer}-post minimum (${d.queue.ready} ready).</div>`);
       const youtubeBroken = (d.products || []).some((p) => p.youtube_status === 'failed' && /reconnect/i.test(String(p.error_message || '')));
-      if (youtubeBroken) out.push(`<div class="banner warn">YouTube needs to be reconnected. <a class="yt-connect" href="http://localhost:8081/dashboard/youtube-connect" target="_blank" rel="noopener">Connect YouTube</a> Sign in with the Zyra Studio Google account, then tell me it is done so production can use the new login. Docker and n8n must be running on this PC.</div>`);
-      if (!STATIC && !d.n8n.ok) out.push(`<div class="banner err">Cannot read n8n: ${esc(d.n8n.error)}. Check N8N_OWNER_EMAIL / N8N_OWNER_PASSWORD for the tracking-api service.</div>`);
+      if (youtubeBroken) out.push(`<div class="banner warn">YouTube needs to be reconnected. <a class="yt-connect" href="http://localhost:8081/dashboard/youtube-connect" target="_blank" rel="noopener">Connect YouTube</a></div>`);
+      if (!STATIC && !d.n8n.ok) out.push(`<div class="banner err">Cannot read n8n: ${esc(d.n8n.error)}.</div>`);
       if (runsError) out.push(`<div class="banner err">Workflow runs unavailable: ${esc(runsError)}</div>`);
-      if (!STATIC && d.system.scheduler_enabled && !d.system.scheduler) out.push(`<div class="banner err">The scheduler is not ticking${d.system.scheduler_error ? `: ${esc(d.system.scheduler_error)}` : ''}. Posts will not start until it recovers.</div>`);
-      const failing = state.runs.filter((r) => r.status === 'error' && Date.now() - new Date(r.started_at) < 86400000);
-      if (failing.length) out.push(`<div class="banner warn">${failing.length} workflow run(s) failed in the last 24 hours — latest: #${esc(failing[0].id)} ${esc(failing[0].workflow_name)}.</div>`);
-      if (d.schedule.github_sync && d.schedule.github_sync.configured && !d.schedule.github_sync.ok) out.push(`<div class="banner warn">GitHub schedule sync failed: ${esc(d.schedule.github_sync.message)} — it retries automatically every 10 minutes.</div>`);
+      if (!STATIC && d.system.scheduler_enabled && !d.system.scheduler) out.push(`<div class="banner err">The scheduler is not ticking${d.system.scheduler_error ? `: ${esc(d.system.scheduler_error)}` : ''}.</div>`);
       $('banners').innerHTML = out.join('');
       $('banners').style.display = out.length ? 'grid' : 'none';
     }
@@ -406,22 +522,20 @@
       const p = d.products, q = d.queue;
       const count = (fn) => p.filter(fn).length;
       const t = platformCounts(d);
-      const cards = [
+      $('kpis').innerHTML = [
         ['Total products', p.length, `${count((x) => x.media_type === 'video')} video · ${count((x) => x.media_type !== 'video')} image`],
         ['Published', count((x) => x.overall_status === 'published'), 'completed on every required platform'],
-        ['Queue ready', `${q.ready}/${q.queue_size}`, q.publishing ? `Product ${q.publishing.product_id} publishing now` : `minimum ${q.min_buffer} (${d.schedule.buffer_days} days ahead) ${q.buffer_ok ? '✓' : '— refilling'}`],
+        ['Queue ready', `${q.ready}/${q.queue_size}`, q.publishing ? `Product ${q.publishing.product_id} publishing now` : `minimum ${q.min_buffer}`],
         ['Platform successes', t.success, 'posts live across platforms'],
         ['Platform failures', t.failed, t.failed ? 'retried at the next slot' : 'none'],
         ['Skipped', t.skipped, 'not required for media type'],
-      ];
-      $('kpis').innerHTML = cards.map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${s}</div></div>`).join('');
+      ].map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${s}</div></div>`).join('');
     }
 
     function productLine(id) {
       const p = product(id);
       return p ? `<span class="mono">${esc(p.filename)}</span> · ${esc(p.media_type)}` : '';
     }
-
     function platformRows(pid) {
       const p = product(pid) || {};
       return PLATFORMS.map(([k, label]) => {
@@ -430,51 +544,24 @@
         return `<div>${label}</div><div>${chip(p[`${k}_status`] || 'pending')}${idHtml}</div>`;
       }).join('');
     }
-
     function renderToday(d) {
       const q = d.queue, sch = d.schedule;
       const today = sch.now_local.slice(0, 10);
       const posts = q.today_posts || [];
-      let body;
-      if (!posts.length) {
-        body = sch.start_date && today < sch.start_date
-          ? `<div class="hero muted">Publishing starts ${esc(sch.start_date)}</div><div class="small muted">First posts: ${(sch.display_12h || []).map(esc).join(' and ')} ${esc(sch.timezone)}.</div>`
-          : '<div class="hero muted">No posts scheduled today</div>';
-      } else {
-        body = `<div class="posts">${posts.map((t) => {
-          const pid = t.product && t.product.product_id;
-          const p = pid ? product(pid) || {} : {};
-          const status = t.state === 'done' ? (p.overall_status || 'done') : t.state;
-          const label = { planned: 'scheduled', missed: 'missed (not posted late)', skipped: 'skipped' }[t.state] || status;
-          const q2 = t.product || {};
-          return `<div class="post">
-            <div class="top"><span class="when">${esc(to12h(hhmmOf(t.slot)))}</span>${chip(status, label)}${pid ? `<b>Product ${pid}</b> <span class="small muted">${productLine(pid)}</span>` : '<span class="muted small">no content ready yet</span>'}</div>
-            ${pid && t.state !== 'planned' ? `<div class="plist">${platformRows(pid)}
-              <div>Attempts</div><div>${q2.claim_count || p.attempt_count || 0}${q2.claimed_at ? ` · started ${fmtTime(q2.claimed_at)}` : ''}${q2.completed_at ? ` · finished ${fmtTime(q2.completed_at)}` : ''}</div></div>` : ''}
-            ${q2.last_error || p.error_message ? `<div class="err">${esc(q2.last_error || p.error_message).slice(0, 240)}</div>` : ''}
-          </div>`;
-        }).join('')}</div>`;
-      }
-      $('todayCard').innerHTML = `<h3>Today's posts <span class="muted small" style="text-transform:none;letter-spacing:0">${esc(today)}</span></h3>${body}`;
+      const body = posts.length ? posts.map((t) => {
+        const pid = t.product && t.product.product_id;
+        const p = pid ? product(pid) || {} : {};
+        const status = t.state === 'done' ? (p.overall_status || 'done') : t.state;
+        return `<div class="slot-row"><div class="when">${esc(to12h(hhmmOf(t.slot)))}</div><div>${pid ? `Product ${pid} ${productLine(pid)}` : 'no content ready yet'}<div class="kv-list">${pid ? platformRows(pid) : ''}</div></div>${chip(status, t.state)}</div>`;
+      }).join('') : '<div class="muted">No posts scheduled today</div>';
+      $('todayCard').innerHTML = `<h3>Today's posts <span class="muted small">${esc(today)}</span></h3>${body}`;
     }
-
     function renderNext(d) {
       const q = d.queue;
       const today = d.schedule.now_local.slice(0, 10);
       const planned = (q.planned || []).filter((p) => !p.slot.startsWith(today) || !(q.today_posts || []).some((t) => t.slot === p.slot && t.state !== 'planned'));
-      const rows = planned.slice(0, Math.max(q.min_buffer, 6)).map((p) => {
-        const pr = p.product;
-        return `<tr>
-          <td style="white-space:nowrap"><b>${fmtSlot(p.at)}</b>${p.due_now ? ' <span class="chip s-publishing"><span class="dot"></span>due now</span>' : ''}</td>
-          <td>${pr ? `Product <b>${pr.product_id}</b> <span class="small muted mono">${esc(pr.filename || '')}</span>` : '<span class="muted">content being prepared</span>'}</td>
-          <td>${pr ? (previewHref(pr.product_id) && pr.has_preview ? `<a href="${previewHref(pr.product_id)}" target="_blank" rel="noopener">${chip('prepared', 'content ready')}</a>` : chip('prepared', 'content ready')) : chip('pending', 'waiting')}</td>
-        </tr>`;
-      }).join('');
-      $('nextCard').innerHTML = `<h3>Next scheduled posts <span class="small" style="text-transform:none;letter-spacing:0;color:${q.buffer_ok ? 'var(--green)' : 'var(--amber)'}">${q.ready} ready · min ${q.min_buffer}</span></h3>
-        ${rows ? `<table class="upnext">${rows}</table>` : '<div class="muted">No upcoming slots.</div>'}
-        <div class="small muted" style="margin-top:6px">${d.config.dry_run ? 'DRY RUN — these will not be published.' : 'LIVE — each goes out automatically at its time.'}</div>`;
+      $('nextCard').innerHTML = `<h3>Next scheduled posts</h3>` + (planned.slice(0, Math.max(q.min_buffer, 6)).map((p) => `<div class="up-row"><div>${fmtSlot(p.at)}</div><div>${p.product ? `Product ${p.product.product_id}` : 'waiting'}</div>${chip(p.product ? 'prepared' : 'pending')}</div>`).join('') || '<div class="muted">No upcoming slots.</div>');
     }
-
     function renderSchedule(d) {
       const sch = d.schedule;
       state.tz = sch.timezone;
@@ -482,23 +569,14 @@
       if (!state.timesDirty) { state.times = [...sch.publish_times]; renderTimeList(); }
       updateTimeHint();
       const gh = sch.github_sync;
-      const ghText = STATIC ? 'reads config/schedule.json every 10 minutes'
-        : !gh ? '<span class="muted">not attempted yet</span>'
-        : !gh.configured ? '<span class="muted">not configured — see docs/DASHBOARD.md</span>'
-        : gh.ok ? `<span style="color:var(--green)">in sync</span> <span class="muted small">${ago(gh.at)}</span>`
-        : `<span style="color:var(--red)">${esc(gh.message)}</span>`;
+      const ghText = STATIC ? 'reads config/schedule.json every 10 minutes' : !gh ? 'not attempted yet' : !gh.configured ? 'not configured' : gh.ok ? 'in sync' : esc(gh.message);
       const next = sch.next_run;
       $('scheduleFacts').innerHTML = `
-        <div>Daily times</div><div><b>${(sch.display_12h || []).map(esc).join(' & ')}</b> (${sch.posts_per_day} posts/day)</div>
+        <div>Daily times</div><div><b>${(sch.display_12h || []).map(esc).join(' & ')}</b></div>
         <div>Timezone</div><div>${esc(sch.timezone)}</div>
-        <div>Buffer</div><div>at least ${sch.min_buffer} posts (${sch.buffer_days} days) ahead · target ${sch.queue_size}</div>
-        ${sch.start_date ? `<div>Starts</div><div>${esc(sch.start_date)}</div>` : ''}
         <div>Next run</div><div>${next ? `${fmtSlot(next.at)}${next.due_now ? ' (due now)' : ` · ${ago(next.at)}`}` : '—'}</div>
-        ${STATIC ? '' : `<div>Last trigger</div><div>${sch.last_trigger ? `${fmtTime(sch.last_trigger.at)}${sch.last_trigger.slot ? ` · slot ${esc(sch.last_trigger.slot)}` : ''}` : '—'}</div>`}
-        <div>GitHub Actions</div><div>${ghText}</div>
-        <div>Saved</div><div class="small muted">${sch.updated_at ? fmtTime(sch.updated_at) : '—'}${sch.updated_by ? ` · ${esc(sch.updated_by)}` : ''}</div>`;
+        <div>GitHub Actions</div><div>${ghText}</div>`;
     }
-
     function renderTimeList() {
       const tpl = $('timeRowTpl');
       $('timeList').innerHTML = '';
@@ -514,9 +592,7 @@
       });
       $('addTime').disabled = state.times.length >= 6;
     }
-
     const normTimes = (list) => [...new Set(list.filter(Boolean))].sort();
-
     function updateTimeHint() {
       const sch = state.data?.schedule;
       const hint = $('timeHint');
@@ -525,22 +601,16 @@
       const changed = JSON.stringify(times) !== JSON.stringify(sch.publish_times);
       const valid = times.length >= 1 && times.length <= 6 && times.every((t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t));
       $('saveTime').disabled = !changed || !valid;
-      if (!changed) { hint.className = 'note'; hint.textContent = `Posts go out every day at ${sch.publish_times.map(to12h).join(' and ')} ${sch.timezone}. Changing the times updates the scheduler automatically.`; return; }
+      if (!changed) { hint.className = 'note'; hint.textContent = `Posts go out every day at ${sch.publish_times.map(to12h).join(' and ')} ${sch.timezone}.`; return; }
       if (!valid) { hint.className = 'note err'; hint.textContent = 'Use 1–6 times in HH:MM format.'; return; }
-      const now = localParts(sch.timezone);
-      const added = times.filter((t) => !sch.publish_times.includes(t));
-      const passed = added.filter((t) => t <= now.time);
-      const per = times.length;
       hint.className = 'note warn';
-      hint.textContent = `New schedule: ${times.map(to12h).join(' and ')} (${per} post${per === 1 ? '' : 's'}/day, buffer of ${per * sch.buffer_days}). `
-        + (passed.length ? `${passed.map(to12h).join(', ')} already passed today, so ${passed.length === 1 ? 'it starts' : 'they start'} tomorrow.` : 'Applies from the next slot.');
+      hint.textContent = `New schedule: ${times.map(to12h).join(' and ')}.`;
     }
-
     async function saveTimesGitHub(times, sch) {
       const token = $('ghToken').value.trim() || localStorage.getItem(TOKEN_KEY) || '';
       if (!token) {
         $('tokenRow').style.display = '';
-        throw new Error('enter a GitHub fine-grained token with Contents read & write on this repository (stored only in this browser if you tick remember).');
+        throw new Error('enter a GitHub fine-grained token with Contents read & write on this repository.');
       }
       const url = `https://api.github.com/repos/${REPO.owner}/${REPO.name}/contents/config/schedule.json`;
       const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' };
@@ -563,7 +633,6 @@
       $('tokenRow').style.display = 'none';
       return doc;
     }
-
     async function saveTimes() {
       const sch = state.data.schedule;
       const times = normTimes(state.times);
@@ -577,14 +646,13 @@
           sch.publish_times = times;
           sch.display_12h = times.map(to12h);
           $('timeHint').className = 'note ok';
-          $('timeHint').textContent = `Saved to config/schedule.json: ${times.map(to12h).join(' and ')} ${sch.timezone}. GitHub Actions uses it from its next 10-minute check; this page updates after the next production run.`;
+          $('timeHint').textContent = `Saved: ${times.map(to12h).join(' and ')} ${sch.timezone}.`;
           return;
         }
         const res = await getJSON('/schedule', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ publish_times: times }) });
         state.timesDirty = false;
-        const gh = res.github_sync || {};
-        $('timeHint').className = gh.configured && !gh.ok ? 'note warn' : 'note ok';
-        $('timeHint').textContent = `Saved: ${res.publish_times.map(to12h).join(' and ')} ${res.timezone}. ` + (gh.configured ? (gh.ok ? 'GitHub Actions schedule updated.' : `GitHub sync pending: ${gh.message}`) : 'GitHub sync is not configured — push config/schedule.json (or save from the production dashboard) so GitHub Actions follows it.');
+        $('timeHint').className = 'note ok';
+        $('timeHint').textContent = `Saved: ${res.publish_times.map(to12h).join(' and ')} ${res.timezone}.`;
         await refresh(true);
       } catch (e) {
         $('timeHint').className = 'note err';
@@ -592,235 +660,88 @@
         $('saveTime').disabled = false;
       }
     }
-
     function renderQueue(d) {
       const q = d.queue;
-      $('queueSummary').textContent = `${q.ready} of ${q.queue_size} ready · minimum ${q.min_buffer}${q.publishing ? ' · 1 publishing' : ''}`;
-      const slots = q.active.slice(0, Math.max(q.queue_size, q.active.length));
-      const html = slots.map((r, i) => {
-        const isHead = q.head && r.product_id === q.head.product_id;
-        return `<div class="slot ${isHead ? 'head' : ''}">
-          <span class="pos">${r.status === 'publishing' ? 'NOW' : isHead ? 'NEXT' : `#${i + 1}`}</span>
-          <div class="pid">Product ${r.product_id}</div>
-          <div class="small muted mono">${esc(r.filename || '')} · ${esc(r.media_type || '')}</div>
-          <div style="margin-top:6px">${chip(r.status)} ${r.reused_preview ? '<span class="chip">reused content</span>' : ''}</div>
-          <div class="small muted" style="margin-top:6px">prepared ${ago(r.prepared_at)}${r.claim_count ? ` · ${r.claim_count} attempt(s)` : ''}</div>
-          ${r.last_error ? `<div class="err">${esc(r.last_error)}</div>` : ''}
-          ${r.has_preview && previewHref(r.product_id) ? `<div class="small" style="margin-top:4px"><a href="${previewHref(r.product_id)}" target="_blank" rel="noopener">content ↗</a></div>` : ''}
-        </div>`;
-      });
-      for (let i = slots.length; i < q.queue_size; i++) html.push('<div class="slot empty"><div>Empty slot<br><span class="small">filled automatically by 16 Content Queue Preparer</span></div></div>');
-      $('queue').innerHTML = html.join('');
+      $('queueSummary').textContent = `${q.ready} of ${q.queue_size} ready · minimum ${q.min_buffer}`;
+      $('queue').innerHTML = q.active.map((r) => `<div class="slot"><b>Product ${r.product_id}</b><div class="small muted">${esc(r.filename || '')}</div>${chip(r.status)}</div>`).join('') || '<div class="empty">Queue is empty.</div>';
     }
-
     function renderPlatforms(d) {
       $('platforms').innerHTML = PLATFORMS.map(([key, label]) => {
         const counts = {};
         d.products.forEach((p) => { const s = p[`${key}_status`] || 'pending'; counts[s] = (counts[s] || 0) + 1; });
-        const total = d.products.length || 1;
-        const order = ['published', 'failed', 'skipped', 'previewed', 'processing', 'pending', 'partial'];
-        const keys = [...order.filter((s) => counts[s]), ...Object.keys(counts).filter((s) => !order.includes(s))];
-        const latest = d.products.filter((p) => p[`${key}_status`] === 'published').sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''))[0];
-        const link = latest ? postLink(key, latest[`${key}_post_id`]) : null;
-        return `<div class="card">
-          <h3>${label} <span class="small" style="color:var(--green);text-transform:none;letter-spacing:0">${counts.published || 0} live</span></h3>
-          <div class="pbar">${keys.map((s) => `<span title="${s}: ${counts[s]}" style="width:${(counts[s] / total) * 100}%;background:${STATUS_COLORS[s] || 'var(--gray)'}"></span>`).join('')}</div>
-          <div class="legend">
-            <span><b>${counts.published || 0}</b> success</span><span><b>${counts.failed || 0}</b> failed</span><span><b>${counts.skipped || 0}</b> skipped</span>
-            <span><b>${(counts.pending || 0) + (counts.previewed || 0) + (counts.processing || 0)}</b> waiting</span>
-          </div>
-          <div class="sub small" style="margin-top:8px">${latest ? `Latest: Product ${latest.product_id} · <span class="mono">${esc(latest[`${key}_post_id`] || '')}</span>${link ? ` · <a href="${link}" target="_blank" rel="noopener">open ↗</a>` : ''}` : 'Nothing published yet'}</div>
-        </div>`;
+        return `<div class="card"><h3>${label}</h3><div class="v">${counts.published || 0}</div><div class="statline"><span><b>${counts.failed || 0}</b> failed</span><span><b>${(counts.pending || 0) + (counts.previewed || 0)}</b> waiting</span></div></div>`;
       }).join('');
     }
-
-    function execLine(label, ex) {
-      if (!ex) return `<div>${label}</div><div class="muted">no runs yet</div>`;
-      return `<div>${label}</div><div>${chip(ex.status)} <a href="#" data-run="${esc(ex.id)}">#${esc(ex.id)}</a> <span class="muted small">${fmtTime(ex.started_at)} · ${dur(ex.duration_ms)}</span></div>`;
-    }
-
     function renderExec(d) {
-      const sch = d.schedule, next = sch.next_run;
-      const nextHtml = next ? `${fmtSlot(next.at)} <span class="muted small">${next.due_now ? 'due now' : ago(next.at)}</span>` : '—';
-      if (STATIC) {
-        const prod = d.production || {}, pub = prod.publish, ref = prod.refill;
-        const pubHtml = !pub ? '<span class="muted">none in the latest run</span>'
-          : pub.product_id ? `Product ${esc(pub.product_id)} · slot ${esc(pub.slot || '')} ${chip(pub.overall_status || pub.execution_status)}`
-          : `<span class="muted">${esc(pub.reason || pub.claim_reason || pub.execution_status || '—')}</span>`;
-        $('execCard').innerHTML = `<h3>Production runs</h3>
-          <div class="kv-list">
-            <div>Latest run</div><div>${prod.run_url ? `<a href="${esc(prod.run_url)}" target="_blank" rel="noopener">${fmtTime(prod.generated_at)} ↗</a>` : fmtTime(prod.generated_at)}</div>
-            <div>Published</div><div>${pubHtml}</div>
-            <div>Refill</div><div>${ref ? `${esc(ref.ready)}/${esc(ref.queue_size)} ready · ${(ref.runs || []).length} prepared ${chip(ref.ok ? 'success' : 'partial', ref.ok ? 'full' : 'below target')}` : '<span class="muted">not needed</span>'}</div>
-            <div>Validation</div><div>${prod.validate ? `${chip(prod.validate.ok ? 'success' : 'error', prod.validate.ok ? 'passed' : 'failed')} ${fmtTime(prod.validate.at)}` : '—'}</div>
-            <div>Next slot</div><div>${nextHtml}</div>
-          </div>`;
-      } else {
-        $('execCard').innerHTML = `<h3>Executions</h3>
-          <div class="kv-list">
-            ${execLine('Last daily run', d.n8n.daily_last)}
-            <div>Next slot</div><div>${nextHtml}</div>
-            ${execLine('Last prepare run', d.n8n.preparer_last)}
-            <div>Runs (24h)</div><div>${state.runs.filter((r) => Date.now() - new Date(r.started_at) < 86400000).length} total · ${state.runs.filter((r) => r.status === 'error' && Date.now() - new Date(r.started_at) < 86400000).length} failed</div>
-          </div>`;
-      }
+      const next = d.schedule.next_run;
+      $('execCard').innerHTML = `<h3>Executions</h3><div class="kv-list"><div>Next slot</div><div>${next ? fmtSlot(next.at) : '—'}</div><div>Last daily run</div><div>${d.n8n.daily_last ? chip(d.n8n.daily_last.status) : '—'}</div></div>`;
       const c = d.config, ai = d.ai_last;
-      $('aiCard').innerHTML = `<h3>AI provider</h3>
-        <div class="kv-list">
-          <div>Primary</div><div>${esc(c.ai_provider)} · <span class="mono">${esc(c.gemini_model)}</span></div>
-          <div>Fallback</div><div>${esc(c.ai_fallback_provider || 'none')} · <span class="mono">${esc(c.groq_model || '')}</span></div>
-          <div>Last used</div><div>${ai ? `${chip(ai.provider === 'groq' ? 'partial' : 'success', ai.provider || 'unknown')} <span class="mono small">${esc(ai.model || '')}</span>` : '—'}</div>
-          <div>For</div><div>${ai ? `Product ${ai.product_id} · ${fmtTime(ai.at)}` : '—'}</div>
-          ${ai && ai.fallback_reason ? `<div>Fallback why</div><div class="small" style="color:var(--amber)">${esc(ai.fallback_reason)}</div>` : ''}
-        </div>`;
-      const retried = d.products.filter((p) => (p.attempt_count || 0) > 1);
-      const failedProducts = d.products.filter((p) => ['failed', 'partial'].includes(p.overall_status));
-      const queueErrors = d.queue.active.filter((r) => r.last_error);
-      $('healthCard').innerHTML = `<h3>Retries &amp; errors</h3>
-        <div class="kv-list">
-          <div>Error events (24h)</div><div><b style="color:${d.errors_24h ? 'var(--red)' : 'var(--green)'}">${d.errors_24h}</b></div>
-          <div>Products retried</div><div>${retried.length}${retried.length ? ` <span class="muted small">(${retried.slice(0, 5).map((p) => `#${p.product_id}×${p.attempt_count}`).join(', ')})</span>` : ''}</div>
-          <div>Failed / partial</div><div>${failedProducts.length ? failedProducts.map((p) => `#${p.product_id} ${chip(p.overall_status)}`).join(' ') : '<span style="color:var(--green)">none</span>'}</div>
-          <div>Queue retries</div><div>${queueErrors.length ? queueErrors.map((r) => `#${r.product_id}`).join(', ') : 'none'}</div>
-        </div>
-        ${failedProducts.find((p) => p.error_message) ? `<div class="err" style="margin-top:8px">${esc(failedProducts.find((p) => p.error_message).error_message).slice(0, 220)}</div>` : ''}`;
+      $('aiCard').innerHTML = `<h3>AI provider</h3><div class="kv-list"><div>Primary</div><div>${esc(c.ai_provider)} · ${esc(c.gemini_model)}</div><div>Fallback</div><div>${esc(c.ai_fallback_provider || 'none')}</div><div>Last used</div><div>${ai ? esc(ai.provider) : '—'}</div></div>`;
+      $('healthCard').innerHTML = `<h3>Retries &amp; errors</h3><div class="kv-list"><div>Error events (24h)</div><div>${d.errors_24h}</div><div>Failed / partial</div><div>${d.products.filter((p) => ['failed', 'partial'].includes(p.overall_status)).length}</div></div>`;
     }
-
     function renderProducts(d) {
       const q = $('prodSearch').value.trim().toLowerCase();
       const st = $('prodStatus').value;
-      const rows = d.products
-        .filter((p) => !st || p.overall_status === st)
-        .filter((p) => !q || String(p.product_id) === q || (p.filename || '').toLowerCase().includes(q))
-        .sort((a, b) => b.product_id - a.product_id);
-      $('products').innerHTML = rows.length ? rows.map((p) => {
-        const cells = PLATFORMS.map(([key]) => {
-          const status = p[`${key}_status`], id = p[`${key}_post_id`];
-          const link = status === 'published' ? postLink(key, id) : null;
-          const idLine = id ? `<span class="postid mono" title="${esc(id)}">${link ? `<a href="${link}" target="_blank" rel="noopener">${esc(id)} ↗</a>` : esc(id)}</span>` : '';
-          return `<td>${chip(status)}${idLine}</td>`;
-        }).join('');
-        const err = p.error_message ? `<div class="err">${esc(p.error_message).slice(0, 160)}</div>` : '';
-        return `<tr>
-          <td><b>${p.product_id}</b></td>
-          <td class="mono">${esc(p.filename)}${err}</td>
-          <td>${esc(p.media_type)}</td>
-          <td>${chip(p.overall_status)}</td>
-          ${cells}
-          <td>${p.attempt_count ?? 0}</td>
-          <td class="small" title="${esc(p.updated_at)}">${ago(p.updated_at)}</td>
-          <td class="small">${p.has_preview && previewHref(p.product_id) ? `<a href="${previewHref(p.product_id)}" target="_blank" rel="noopener">content</a>` : ''}</td>
-        </tr>`;
-      }).join('') : '<tr><td colspan="11" class="empty">No products match.</td></tr>';
+      const rows = d.products.filter((p) => !st || p.overall_status === st).filter((p) => !q || String(p.product_id) === q || (p.filename || '').toLowerCase().includes(q)).sort((a, b) => b.product_id - a.product_id);
+      $('products').innerHTML = rows.length ? rows.map((p) => `<tr><td><b>${p.product_id}</b></td><td class="mono">${esc(p.filename)}</td><td>${esc(p.media_type)}</td><td>${chip(p.overall_status)}</td>${PLATFORMS.map(([key]) => `<td>${chip(p[`${key}_status`])}</td>`).join('')}<td>${p.attempt_count ?? 0}</td><td class="small">${ago(p.updated_at)}</td><td></td></tr>`).join('') : '<tr><td colspan="11" class="empty">No products match.</td></tr>';
     }
-
     function renderLogs(d) {
       const lvl = $('logLevel').value, plat = $('logPlatform').value, q = $('logSearch').value.trim().toLowerCase();
-      const rows = d.logs.filter((l) => (!lvl || (l.level || '').startsWith(lvl)) && (!plat || l.platform === plat)
-        && (!q || `${l.event} ${l.message} ${l.product_id ?? ''} ${l.details ?? ''}`.toLowerCase().includes(q)));
-      $('logs').innerHTML = rows.length ? rows.map((l) => `<tr>
-          <td class="small" title="${esc(l.ts)}" style="white-space:nowrap">${fmtTime(l.ts)}</td>
-          <td class="log-lvl-${esc(l.level)}">${esc(l.level)}</td>
-          <td class="mono">${esc(l.event)}${l.platform ? ` <span class="muted">· ${esc(l.platform)}</span>` : ''}</td>
-          <td>${l.product_id ?? ''}</td>
-          <td>${esc(l.message)}${l.details ? `<details><summary>details</summary><pre>${esc(l.details)}</pre></details>` : ''}</td>
-        </tr>`).join('') : '<tr><td colspan="5" class="empty">No activity matches.</td></tr>';
+      const rows = d.logs.filter((l) => (!lvl || (l.level || '').startsWith(lvl)) && (!plat || l.platform === plat) && (!q || `${l.event} ${l.message} ${l.product_id ?? ''}`.toLowerCase().includes(q)));
+      $('logs').innerHTML = rows.length ? rows.map((l) => `<tr><td class="small">${fmtTime(l.ts)}</td><td>${esc(l.level)}</td><td class="mono">${esc(l.event)}</td><td>${l.product_id ?? ''}</td><td>${esc(l.message)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">No activity matches.</td></tr>';
     }
-
     function renderWorkflows(d) {
-      const lastRun = {};
-      state.runs.forEach((r) => { if (!lastRun[r.workflow_id]) lastRun[r.workflow_id] = r; });
-      const wfs = d.n8n.workflows;
+      const wfs = d.n8n.workflows || [];
       $('wfCount').textContent = `${wfs.filter((w) => w.active).length} active / ${wfs.length}`;
-      $('workflows').innerHTML = wfs.length ? wfs.map((w) => {
-        const r = lastRun[w.id];
-        return `<tr>
-          <td>${STATIC ? esc(w.name) : `<a href="http://localhost:5678/workflow/${encodeURIComponent(w.id)}" target="_blank" rel="noopener">${esc(w.name)}</a>`}</td>
-          <td>${w.active ? chip('success', 'active') : chip('skipped', 'inactive')}</td>
-          <td class="small">${r ? `${chip(r.status)} <span class="muted">${ago(r.started_at)}</span>` : '<span class="muted">—</span>'}</td>
-        </tr>`;
-      }).join('') : '<tr><td colspan="3" class="empty">No workflows (n8n unreachable?)</td></tr>';
+      $('workflows').innerHTML = wfs.length ? wfs.map((w) => `<tr><td>${esc(w.name)}</td><td>${w.active ? chip('success', 'active') : chip('skipped', 'inactive')}</td><td></td></tr>`).join('') : '<tr><td colspan="3" class="empty">No workflows.</td></tr>';
       const sel = $('runWorkflow'), current = sel.value;
       sel.innerHTML = '<option value="">All workflows</option>' + wfs.map((w) => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
       sel.value = current;
     }
-
     function renderConfig(d) {
       const c = d.config;
       const yes = (v) => (v ? chip('success', 'set') : chip('failed', 'missing'));
       $('config').innerHTML = [
         ['Mode', c.dry_run ? 'DRY_RUN (preview only)' : 'LIVE publishing'],
-        ['YouTube', `Shorts only · ${esc(c.youtube_privacy_status)} · <a class="yt-connect" href="http://localhost:8081/dashboard/youtube-connect" target="_blank" rel="noopener">Connect YouTube</a>`],
+        ['YouTube', `Shorts only · ${esc(c.youtube_privacy_status)}`],
         ['Drive folder', yes(c.drive_folder_set)],
-        ['Facebook Page ID', c.facebook_page_id ? `<span class="mono">${esc(c.facebook_page_id)}</span> (Page only)` : yes(c.facebook_page_id_set)],
-        ['Instagram account', c.instagram_business_account_id ? `<span class="mono">${esc(c.instagram_business_account_id)}</span>` : yes(c.instagram_account_set)],
+        ['Facebook Page ID', c.facebook_page_id ? esc(c.facebook_page_id) : yes(c.facebook_page_id_set)],
+        ['Instagram account', c.instagram_business_account_id ? esc(c.instagram_business_account_id) : yes(c.instagram_account_set)],
         ['Pinterest board', yes(c.pinterest_board_set)],
       ].map(([k, v]) => `<div>${k}</div><div>${v}</div>`).join('');
     }
-
     function renderRuns() {
-      $('runs').innerHTML = state.runs.length ? state.runs.map((r) => `<tr class="clickable ${String(r.id) === String(state.selectedRun) ? 'selected' : ''}" data-id="${esc(r.id)}">
-          <td class="muted">${esc(r.id)}</td>
-          <td>${esc(r.workflow_name)}</td>
-          <td>${chip(r.status)}</td>
-          <td class="muted small">${esc(r.mode)}${r.retry_of ? ` · retry of #${esc(r.retry_of)}` : ''}</td>
-          <td class="small" title="${esc(r.started_at)}">${fmtTime(r.started_at)} <span class="muted">${ago(r.started_at)}</span></td>
-          <td class="small">${dur(r.duration_ms)}</td>
-        </tr>`).join('') : '<tr><td colspan="6" class="empty">No runs found.</td></tr>';
+      $('runs').innerHTML = state.runs.length ? state.runs.map((r) => `<tr class="clickable ${String(r.id) === String(state.selectedRun) ? 'selected' : ''}" data-id="${esc(r.id)}"><td>${esc(r.id)}</td><td>${esc(r.workflow_name)}</td><td>${chip(r.status)}</td><td>${esc(r.mode)}</td><td class="small">${fmtTime(r.started_at)}</td><td class="small">${dur(r.duration_ms)}</td></tr>`).join('') : '<tr><td colspan="6" class="empty">No runs found.</td></tr>';
     }
-
     function renderDetail() {
       const d = state.selectedDetail;
       if (!d) return;
       $('detailTitle').innerHTML = `Run #${esc(d.id)} · ${esc(d.workflow_name)} ${chip(d.status)}`;
       $('detailLink').style.display = '';
       $('detailLink').href = `http://localhost:5678/workflow/${encodeURIComponent(d.workflow_id)}/executions/${encodeURIComponent(d.id)}`;
-      const head = `<div style="padding:10px 14px;border-bottom:1px solid var(--line)" class="small muted">
-          Started ${fmtTime(d.started_at)} · took ${dur(d.duration_ms)} · ${d.steps.length} step(s)${d.last_node ? ` · last node <b style="color:var(--text)">${esc(d.last_node)}</b>` : ''}
-          ${d.error ? `<div class="err">${esc(d.error)}</div>` : ''}
-        </div>`;
-      const steps = d.steps.map((s) => {
-        const kv = Object.entries(s.summary || {}).map(([k, v]) => `<span title="${esc(v)}">${esc(k)}: <b>${esc(v)}</b></span>`).join('');
-        return `<div class="step">
-          <span class="s-${esc(s.status)}"><span class="dot" style="margin-top:6px"></span></span>
-          <div>
-            <div class="name">${esc(s.node)}${s.run ? ` <span class="muted small">(run ${s.run + 1})</span>` : ''}</div>
-            ${kv ? `<div class="kv">${kv}</div>` : ''}
-            ${s.error ? `<div class="err">${esc(s.error)}</div>` : ''}
-          </div>
-          <div class="meta">${dur(s.duration_ms)}<br>${s.items} item${s.items === 1 ? '' : 's'}</div>
-        </div>`;
-      }).join('');
-      $('detail').innerHTML = head + `<div class="steps">${steps || '<div class="empty">No node data saved for this run.</div>'}</div>`;
+      $('detail').innerHTML = (d.steps || []).map((s) => `<div class="step"><span></span><div><b>${esc(s.node)}</b>${s.error ? `<div class="err">${esc(s.error)}</div>` : ''}</div><div>${dur(s.duration_ms)}</div></div>`).join('') || '<div class="empty">No node data saved for this run.</div>';
     }
-
     async function loadDetail(id) {
       state.selectedRun = id;
       renderRuns();
-      $('detail').innerHTML = '<div class="empty">Loading steps…</div>';
       try {
         state.selectedDetail = await getJSON(`/dashboard/executions/${encodeURIComponent(id)}`);
         renderDetail();
       } catch (e) {
-        $('detail').innerHTML = `<div class="empty" style="color:var(--red)">${esc(e.message)}</div>`;
+        $('detail').innerHTML = `<div class="empty">${esc(e.message)}</div>`;
       }
     }
-
     async function githubRuns() {
       const res = await getJSON(`https://api.github.com/repos/${REPO.owner}/${REPO.name}/actions/workflows/production.yml/runs?per_page=40`);
       const status = (r) => (r.status !== 'completed' ? (r.status === 'in_progress' ? 'running' : 'waiting') : r.conclusion === 'success' ? 'success' : r.conclusion === 'failure' ? 'error' : r.conclusion || 'canceled');
       const want = $('runStatus').value;
       return (res.workflow_runs || []).map((r) => ({
-        id: r.run_number,
-        workflow_name: 'Production publisher',
-        status: status(r),
-        mode: r.event,
+        id: r.run_number, workflow_name: 'Production publisher', status: status(r), mode: r.event,
         started_at: r.run_started_at || r.created_at,
         duration_ms: r.status === 'completed' ? new Date(r.updated_at) - new Date(r.run_started_at || r.created_at) : null,
         html_url: r.html_url,
       })).filter((r) => !want || r.status === want);
     }
-
     async function refresh(skipDetail = false) {
       const params = new URLSearchParams({ limit: '100' });
       if ($('runWorkflow').value) params.set('workflow_id', $('runWorkflow').value);
@@ -830,8 +751,8 @@
         STATIC ? githubRuns() : getJSON(`/dashboard/executions?${params}`).then((r) => r.executions),
       ]);
       if (dataRes.status !== 'fulfilled') {
-        $('banners').style.display = 'grid';
-        $('banners').innerHTML = `<div class="banner err">${STATIC ? 'Dashboard data not published yet' : 'Tracking API error'}: ${esc(dataRes.reason.message)}</div>`;
+        $('homeBanners').style.display = 'grid';
+        $('homeBanners').innerHTML = `<div class="banner err">${STATIC ? 'Dashboard data not published yet' : 'Tracking API error'}: ${esc(dataRes.reason.message)}</div>`;
         return;
       }
       state.data = dataRes.value;
@@ -839,6 +760,7 @@
       const d = state.data;
       renderSchedule(d);
       renderHeader(d);
+      renderOverview(d);
       renderBanners(d, runsRes.status === 'rejected' ? runsRes.reason.message : null);
       renderKpis(d);
       renderToday(d);
@@ -851,23 +773,21 @@
       renderLogs(d);
       renderWorkflows(d);
       renderConfig(d);
+      showPage();
       if (skipDetail || STATIC) return;
       const sel = state.runs.find((r) => String(r.id) === String(state.selectedRun));
       if (sel && state.selectedDetail && (ACTIVE_RUN.includes(state.selectedDetail.status) || sel.status !== state.selectedDetail.status)) loadDetail(sel.id);
     }
-
     function schedule() {
       clearInterval(state.timer);
       if ($('auto').checked) state.timer = setInterval(refresh, STATIC ? 60000 : 10000);
     }
-
     $('runs').addEventListener('click', (e) => {
       const tr = e.target.closest('tr[data-id]');
       if (!tr) return;
       if (STATIC) { const r = state.runs.find((x) => String(x.id) === tr.dataset.id); if (r) window.open(r.html_url, '_blank', 'noopener'); return; }
       loadDetail(tr.dataset.id);
     });
-    $('execCard').addEventListener('click', (e) => { const a = e.target.closest('a[data-run]'); if (a) { e.preventDefault(); loadDetail(a.dataset.run); $('detail').scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
     $('refresh').addEventListener('click', () => refresh());
     $('auto').addEventListener('change', schedule);
     $('addTime').addEventListener('click', () => {
@@ -879,16 +799,16 @@
       updateTimeHint();
     });
     $('saveTime').addEventListener('click', saveTimes);
+    window.addEventListener('hashchange', showPage);
     if (STATIC) {
       $('runWorkflow').style.display = 'none';
-      $('detail').innerHTML = '<div class="empty">Click a run to open its log on GitHub Actions. Step-by-step n8n details are in each run\'s summary.</div>';
       if (localStorage.getItem(TOKEN_KEY)) $('rememberToken').checked = true;
     }
     ['runWorkflow', 'runStatus'].forEach((id) => $(id).addEventListener('change', () => refresh()));
     ['prodSearch', 'prodStatus'].forEach((id) => $(id).addEventListener('input', () => state.data && renderProducts(state.data)));
     ['logLevel', 'logPlatform', 'logSearch'].forEach((id) => $(id).addEventListener('input', () => state.data && renderLogs(state.data)));
-
-    refresh().then(() => { if (!STATIC && state.runs[0]) loadDetail(state.runs[0].id); });
+    showPage();
+    refresh();
     schedule();
   </script>
 </body>
